@@ -71,27 +71,9 @@ if errorlevel 1 (
 )
 
 echo.
-echo Choose what to run RIGHT HERE (no blocked popups!):
-echo   [1] Public Website  (http://localhost:3001)
-echo   [2] Admin Dashboard (http://localhost:3000)
-echo   [3] Backend API     (http://localhost:4000/v1/health)
-echo   [4] Reinstall dependencies cleanly on D: drive
+echo [READY] Starting BiteRoute Website right here!
+echo Open in browser: http://localhost:3001
+echo (Press Ctrl+C to stop)
 echo.
-set /p CHOICE="Enter 1, 2, 3, or 4 (default 1): "
-if "%CHOICE%"=="" set CHOICE=1
-
-if "%CHOICE%"=="1" (
-    echo Starting BiteRoute Website on http://localhost:3001 ...
-    call "%PNPM_CMD%" --filter @biteroute/web dev
-) else if "%CHOICE%"=="2" (
-    echo Starting BiteRoute Admin Panel on http://localhost:3000 ...
-    call "%PNPM_CMD%" dev:admin
-) else if "%CHOICE%"=="3" (
-    echo Starting BiteRoute Backend API on http://localhost:4000 ...
-    call "%PNPM_CMD%" dev:api
-) else if "%CHOICE%"=="4" (
-    echo Installing dependencies cleanly on D:\BiteRouteCache ...
-    call "%PNPM_CMD%" install --store-dir "D:\BiteRouteCache\pnpm-store"
-)
-
+call "%PNPM_CMD%" --filter @biteroute/web dev
 pause
