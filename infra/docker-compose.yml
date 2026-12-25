@@ -1,0 +1,103 @@
+# BiteRoute Local Infrastructure Stack
+# Start: pnpm infra:up
+# Stop:  pnpm infra:down
+# Logs:  pnpm infra:logs
+
+services:
+  # ----------------------------------------------------------------------------
+  # PostgreSQL 16 + PostGIS (relational data + fast geo queries)
+  # ----------------------------------------------------------------------------
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: biteroute-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-biteroute}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-biteroute_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-biteroute}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - biteroute_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-biteroute} -d ${POSTGRES_DB:-biteroute}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ----------------------------------------------------------------------------
+  # Redis 7 (caching, live rider GPS geo index, Socket.IO pub/sub, BullMQ queues)
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: biteroute-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - biteroute_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ----------------------------------------------------------------------------
+  # MinIO (local S3-compatible storage for restaurant banners & dish photos)
+  # Console UI: http://localhost:9001
+  # ----------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: biteroute-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-biteroute_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-biteroute_minio_password}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - biteroute_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot helper that creates the media bucket & allows public reads for photos
+  minio-init:
+    image: minio/mc:latest
+    container_name: biteroute-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-biteroute_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-biteroute_minio_password}
+      S3_BUCKET: ${S3_BUCKET:-biteroute-media}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD};
+      mc mb --ignore-existing local/$${S3_BUCKET};
+      mc anonymous set download local/$${S3_BUCKET};
+      exit 0;
+      "
+
+  # ----------------------------------------------------------------------------
+  # Mailpit (catches outgoing emails locally so you never spam real inboxes)
+  # Web UI: http://localhost:8025
+  # ----------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: biteroute-mailpit
+    restart: unless-stopped
+    ports:
+      - "${SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  biteroute_pg_data:
+  biteroute_redis_data:
+  biteroute_minio_data:

@@ -1,0 +1,9 @@
+# Only Node.js/TypeScript apps and packages belong in the pnpm workspace.
+# The three Flutter/Dart apps (apps/customer_app, apps/restaurant_app, apps/delivery_app)
+# and packages/flutter_core use Dart's pub package manager.
+packages:
+  - "apps/api"
+  - "apps/admin_web"
+  - "apps/web"
+  - "packages/shared-types"
+  - "packages/db"

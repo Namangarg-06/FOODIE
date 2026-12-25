@@ -1,0 +1,33 @@
+{
+  "name": "biteroute",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BiteRoute — Food delivery & meal subscription platform (3 Flutter apps, Next.js Admin, NestJS API, PostgreSQL/Prisma)",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "pnpm --filter @biteroute/api dev",
+    "dev:admin": "pnpm --filter @biteroute/admin-web dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "infra:ps": "docker compose -f infra/docker-compose.yml ps",
+    "db:generate": "pnpm --filter @biteroute/db generate",
+    "db:migrate": "pnpm --filter @biteroute/db migrate:dev",
+    "db:seed": "pnpm --filter @biteroute/db seed",
+    "db:studio": "pnpm --filter @biteroute/db studio"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  }
+}

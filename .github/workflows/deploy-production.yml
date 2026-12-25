@@ -1,0 +1,33 @@
+name: BiteRoute Production Deploy (Manual Approval Required)
+
+# Never auto-deploy to production! Trigger manually after CI is green and QA passes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_release:
+        description: "Type DEPLOY-PRODUCTION to confirm QA & backup checks passed"
+        required: true
+
+jobs:
+  verify-and-deploy:
+    name: Production Gate & Deploy
+    runs-on: ubuntu-latest
+    environment: production # Requires GitHub Environment reviewer approval!
+    steps:
+      - name: Verify explicit confirmation phrase
+        run: |
+          if [ "${{ inputs.confirm_release }}" != "DEPLOY-PRODUCTION" ]; then
+            echo "Confirmation phrase mismatch. Aborting production deploy."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Build production Docker images (smoke verification)
+        run: |
+          docker build -f apps/api/Dockerfile -t biteroute-api:${{ github.sha }} .
+          docker build -f apps/admin_web/Dockerfile -t biteroute-admin:${{ github.sha }} .
+
+      - name: Deploy note
+        run: |
+          echo "Push images to your chosen registry (AWS ECR / GHCR) and run 'prisma migrate deploy' after taking a verified database backup."

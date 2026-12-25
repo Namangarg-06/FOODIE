@@ -1,0 +1,69 @@
+name: BiteRoute CI
+
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+
+jobs:
+  backend-and-admin:
+    name: Backend & Admin Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build shared types & Prisma client
+        run: |
+          pnpm --filter @biteroute/shared-types build
+          pnpm --filter @biteroute/db generate
+          pnpm --filter @biteroute/db build
+
+      - name: Run Backend Unit Tests
+        run: pnpm --filter @biteroute/api test
+
+      - name: Build Backend API
+        run: pnpm --filter @biteroute/api build
+
+      - name: Typecheck & Build Admin Web Dashboard
+        run: |
+          pnpm --filter @biteroute/admin-web typecheck
+          pnpm --filter @biteroute/admin-web build
+
+  flutter-checks:
+    name: Flutter Analyze & Tests (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer_app, restaurant_app, delivery_app]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        working-directory: apps/${{ matrix.app }}
+        run: flutter pub get
+
+      - name: Run flutter analyze
+        working-directory: apps/${{ matrix.app }}
+        run: flutter analyze
+
+      - name: Run flutter test
+        working-directory: apps/${{ matrix.app }}
+        run: flutter test
