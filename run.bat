@@ -58,7 +58,7 @@ if exist "packages\db\node_modules\.bin\prisma.cmd" (
     call "node_modules\.bin\prisma.cmd" generate
     popd
 ) else (
-    echo [NOTE] Prisma binary not installed yet - run option 4 to reinstall deps.
+    echo [NOTE] Prisma binary not installed yet - continuing to Website startup.
 )
 
 where docker >nul 2>nul
@@ -71,9 +71,17 @@ if errorlevel 1 (
 )
 
 echo.
-echo [READY] Starting BiteRoute Website right here!
+echo [READY] Starting BiteRoute Website right here (direct Node, no pnpm spawn)...
 echo Open in browser: http://localhost:3001
-echo (Press Ctrl+C to stop)
+echo (Wait for "Ready in ..." message, then refresh browser. Press Ctrl+C to stop.)
 echo.
-call "%PNPM_CMD%" --filter @biteroute/web dev
+if exist "apps\web\node_modules\next\dist\bin\next" (
+    pushd "apps\web"
+    node "node_modules\next\dist\bin\next" dev -p 3001
+    popd
+) else (
+    echo [ERROR] Next.js binary missing at apps\web\node_modules\next\dist\bin\next
+    echo Trying pnpm dev fallback...
+    call "%PNPM_CMD%" --filter @biteroute/web dev
+)
 pause
