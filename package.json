@@ -9,6 +9,11 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
+    "run": "cmd /c run.bat",
+    "start": "cmd /c run.bat",
+    "run:website": "pnpm --filter @biteroute/web dev",
+    "run:admin": "pnpm --filter @biteroute/admin-web dev",
+    "run:api": "pnpm --filter @biteroute/api dev",
     "dev": "turbo run dev",
     "dev:api": "pnpm --filter @biteroute/api dev",
     "dev:admin": "pnpm --filter @biteroute/admin-web dev",
