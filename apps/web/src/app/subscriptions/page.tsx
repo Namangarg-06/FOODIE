@@ -23,7 +23,7 @@ export default function SubscriptionsPage() {
       </ul>
       <Link
         href="/explore?category=MESS_TIFFIN"
-        className="inline-block mt-2 px-5 py-3 rounded-xl bg-[#0E7C66] text-white font-semibold text-sm hover:opacity-90"
+        className="inline-block mt-2 px-5 py-3 rounded-xl bg-zinc-800 text-white font-semibold text-sm hover:bg-zinc-950"
       >
         Browse Mess &amp; Tiffin Preview Plans →
       </Link>

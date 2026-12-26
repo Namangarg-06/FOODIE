@@ -550,3 +550,16 @@ java -version
 > - **CI/CD (`ci.yml`, `deploy-production.yml`):** Upgraded Node `20` → `22` and added `apps/web` build + Docker smoke check (manual `DEPLOY-PRODUCTION` approval preserved).
 > - **Runbook:** Created `docs/STEP32_PRODUCTION_LAUNCH_RUNBOOK.md` covering all 12 launch modules honestly.  
 > **Test / Docker Build Status:** **NOT EXECUTED HERE** (sandbox terminal returns `Access is denied.`). Pending local Node 22 LTS + Docker/cloud execution.
+
+---
+
+## 38. Unified Grey Theme & Mockup-Aligned Branding Refresh
+
+> **Date:** 2026-12-26  
+> **Changes Applied (Zero Logic Broken / Zero Fake Prod Stats):**
+> - **Custom Fork-in-`B` SVG Logo:** Created `apps/web/src/components/BiteRouteLogo.tsx` and applied it in `apps/web` header/footer plus `apps/admin_web` desktop/mobile sidebar & `/login`.
+> - **Sleek Charcoal / Slate Grey Palette (`#374151` primary, `#1F2937` dark, `#18181B` sidebar/footer, `#F4F4F5` canvas):**
+>   - `apps/web/`: updated `tailwind.config.ts`, `globals.css`, `layout.tsx`, `subscriptions/page.tsx`, `explore/page.tsx` (kept Pure Veg green indicator for Indian standard), and redesigned `page.tsx` to match the 4-platform showcase + Tiffin Subscription cards + Key Features grid (honestly labeled as UI preview with zero fake production numbers).
+>   - `apps/admin_web/`: updated `tailwind.config.js`, `globals.css`, `AdminShell.tsx`, `login/page.tsx` (all 18 Admin routes restyled automatically).
+>   - **3 Flutter Apps:** Updated `apps/customer_app/lib/core/theme/app_theme.dart`, `apps/restaurant_app/lib/core/theme/app_theme.dart`, and `apps/delivery_app/lib/core/theme/app_theme.dart` (Light & Dark themes).  
+> **Runtime / Visual Check:** Restart `run.bat` locally and refresh `http://localhost:3001` to inspect the updated grey UI.

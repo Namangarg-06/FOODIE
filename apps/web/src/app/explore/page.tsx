@@ -100,7 +100,7 @@ function ExploreContent() {
         </div>
         <button
           onClick={() => setShowCart(true)}
-          className="px-4 py-2.5 rounded-xl bg-[#0E7C66] text-white text-sm font-semibold self-start"
+          className="px-4 py-2.5 rounded-xl bg-zinc-800 text-white text-sm font-semibold self-start hover:bg-zinc-950"
         >
           Cart ({itemCount}) • ₹{total}
         </button>
@@ -141,8 +141,8 @@ function ExploreContent() {
               onClick={() => setCategory(cat)}
               className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${
                 category === cat
-                  ? "bg-[#0E7C66] text-white"
-                  : "bg-white border border-slate-300 text-slate-700 hover:border-[#0E7C66]"
+                  ? "bg-zinc-800 text-white"
+                  : "bg-white border border-zinc-300 text-zinc-700 hover:border-zinc-800"
               }`}
             >
               {CATEGORY_LABELS[cat]}
@@ -162,7 +162,7 @@ function ExploreContent() {
             <div
               key={l.id}
               onClick={() => setSelected(l)}
-              className="border border-slate-200 rounded-2xl overflow-hidden bg-white hover:shadow-md hover:border-[#0E7C66] transition cursor-pointer flex flex-col"
+              className="border border-zinc-200 rounded-2xl overflow-hidden bg-white hover:shadow-md hover:border-zinc-700 transition cursor-pointer flex flex-col"
             >
               <div className={`h-32 bg-gradient-to-br ${l.accentBg} flex items-center justify-between px-6`}>
                 <span className="text-5xl">{l.emoji}</span>
@@ -191,7 +191,7 @@ function ExploreContent() {
                 </div>
                 <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
                   <span>{l.zone} • ~{l.etaMins} min</span>
-                  <span className="font-semibold text-[#0E7C66]">View Menu →</span>
+                  <span className="font-semibold text-zinc-800">View Menu →</span>
                 </div>
               </div>
             </div>
@@ -205,7 +205,7 @@ function ExploreContent() {
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-xs font-semibold text-[#0E7C66]">
+                <div className="text-xs font-semibold text-zinc-600">
                   {CATEGORY_LABELS[selected.category]} • {selected.zone} • DEMO PREVIEW
                 </div>
                 <h2 className="text-2xl font-extrabold mt-1">{selected.name}</h2>
@@ -226,8 +226,8 @@ function ExploreContent() {
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-3">
                   {selected.plans.map((p) => (
-                    <div key={p.id} className="border border-emerald-200 bg-emerald-50/50 rounded-2xl p-4 space-y-1">
-                      <div className="text-[10px] font-bold text-[#0E7C66]">{p.duration}</div>
+                    <div key={p.id} className="border border-zinc-300 bg-zinc-100/70 rounded-2xl p-4 space-y-1">
+                      <div className="text-[10px] font-bold text-zinc-700">{p.duration}</div>
                       <div className="font-bold text-sm">{p.name}</div>
                       <div className="text-xs text-slate-600">{p.meals} • {p.skipPolicy}</div>
                       <div className="text-lg font-extrabold pt-1">₹{p.price}</div>
@@ -258,7 +258,7 @@ function ExploreContent() {
                   </div>
                   <button
                     onClick={() => addToCart(selected, item)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#0E7C66] text-white text-xs font-semibold shrink-0"
+                    className="px-3.5 py-1.5 rounded-lg bg-zinc-800 text-white text-xs font-semibold shrink-0 hover:bg-zinc-950"
                   >
                     + Add
                   </button>

@@ -37,15 +37,22 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#101A17] p-6">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
+    <div className="min-h-screen flex items-center justify-center bg-[#18181B] p-6">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-zinc-200">
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-11 w-11 rounded-xl bg-brand text-white flex items-center justify-center font-extrabold">
-            BR
-          </div>
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">
+            <rect width="48" height="48" rx="12" fill="#374151" />
+            <path d="M14 11C14 9.89543 14.8954 9 16 9H25.5C30.7467 9 34.5 12.2 34.5 16.8C34.5 19.7 33 21.9 30.6 23.1C33.8 24.3 36 27 36 30.8C36 35.9 31.8 39 25.8 39H16C14.8954 39 14 38.1046 14 37V11Z" fill="#FFFFFF" />
+            <rect x="19" y="14" width="2" height="20" rx="1" fill="#374151" />
+            <rect x="16.8" y="14" width="1.4" height="7" rx="0.7" fill="#374151" />
+            <rect x="21.8" y="14" width="1.4" height="7" rx="0.7" fill="#374151" />
+            <path d="M16.8 20.5C16.8 22.8 23.2 22.8 23.2 20.5" stroke="#374151" strokeWidth="1.5" />
+            <rect x="25.5" y="14.5" width="4.5" height="6.2" rx="3" fill="#374151" />
+            <rect x="25.5" y="26.3" width="5.5" height="7.2" rx="3.4" fill="#374151" />
+          </svg>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">BiteRoute Admin</h1>
-            <p className="text-xs text-slate-500">
+            <h1 className="text-xl font-bold text-zinc-900">BiteRoute Admin</h1>
+            <p className="text-xs text-zinc-500">
               Authorized staff only — no public signup
             </p>
           </div>

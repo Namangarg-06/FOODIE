@@ -5,10 +5,10 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#0E7C66",
-          dark: "#0A5C4B",
-          soft: "#E6F4F1",
-          accent: "#F4A236",
+          DEFAULT: "#374151",
+          dark: "#1F2937",
+          soft: "#F3F4F6",
+          accent: "#6B7280",
         },
       },
     },

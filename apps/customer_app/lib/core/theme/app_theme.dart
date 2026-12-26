@@ -1,29 +1,29 @@
 import 'package:flutter/material.dart';
 
-/// Original BiteRoute visual identity:
-/// - Primary: Deep Emerald Teal (#0E7C66) — fresh, trustworthy, distinct from red/orange apps
-/// - Accent:  Warm Saffron Gold (#F4A236) — appetizing highlights & offers
-/// - Neutral: Crisp White & Deep Slate Charcoal
+/// Original BiteRoute visual identity (Unified Grey Theme):
+/// - Primary: Charcoal Slate Grey (#374151) — clean, modern, premium
+/// - Accent:  Cool Graphite Grey (#6B7280) — balanced subtle highlights
+/// - Neutral: Crisp White, Soft Grey Canvas & Deep Zinc Dark Mode
 class BiteRouteColors {
   BiteRouteColors._();
 
-  static const Color primary = Color(0xFF0E7C66);
-  static const Color primaryDark = Color(0xFF0A5C4B);
-  static const Color primarySoft = Color(0xFFE6F4F1);
-  static const Color accent = Color(0xFFF4A236);
-  static const Color accentSoft = Color(0xFFFFF4E3);
+  static const Color primary = Color(0xFF374151);
+  static const Color primaryDark = Color(0xFF1F2937);
+  static const Color primarySoft = Color(0xFFF3F4F6);
+  static const Color accent = Color(0xFF6B7280);
+  static const Color accentSoft = Color(0xFFE5E7EB);
 
   static const Color lightBg = Color(0xFFFFFFFF);
-  static const Color lightSurface = Color(0xFFF6F8F7);
-  static const Color lightBorder = Color(0xFFE4EAE8);
-  static const Color lightText = Color(0xFF171A19);
-  static const Color lightTextMuted = Color(0xFF5D6A66);
+  static const Color lightSurface = Color(0xFFF4F4F5);
+  static const Color lightBorder = Color(0xFFE4E4E7);
+  static const Color lightText = Color(0xFF18181B);
+  static const Color lightTextMuted = Color(0xFF71717A);
 
-  static const Color darkBg = Color(0xFF101413);
-  static const Color darkSurface = Color(0xFF181F1D);
-  static const Color darkBorder = Color(0xFF283330);
-  static const Color darkText = Color(0xFFF2F6F5);
-  static const Color darkTextMuted = Color(0xFF9AA8A3);
+  static const Color darkBg = Color(0xFF111113);
+  static const Color darkSurface = Color(0xFF1C1C1F);
+  static const Color darkBorder = Color(0xFF2E2E33);
+  static const Color darkText = Color(0xFFF4F4F5);
+  static const Color darkTextMuted = Color(0xFFA1A1AA);
 
   static const Color vegGreen = Color(0xFF1E8E3E);
   static const Color nonVegRed = Color(0xFFC62828);
@@ -111,7 +111,7 @@ class BiteRouteTheme {
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: BiteRouteColors.primary,
-      primary: const Color(0xFF28B598),
+      primary: const Color(0xFFD4D4D8),
       secondary: BiteRouteColors.accent,
       surface: BiteRouteColors.darkSurface,
       brightness: Brightness.dark,
@@ -148,13 +148,13 @@ class BiteRouteTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF28B598), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFFD4D4D8), width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF28B598),
+          backgroundColor: const Color(0xFFD4D4D8),
           foregroundColor: BiteRouteColors.darkBg,
           elevation: 0,
           minimumSize: const Size.fromHeight(50),

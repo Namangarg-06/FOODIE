@@ -88,14 +88,21 @@ export function AdminShell({
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden md:flex w-64 flex-col bg-[#101A17] text-slate-200 shrink-0">
+      <aside className="hidden md:flex w-64 flex-col bg-[#18181B] text-zinc-200 shrink-0">
         <div className="p-5 border-b border-white/10 flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-brand flex items-center justify-center font-extrabold text-white">
-            BR
-          </div>
+          <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">
+            <rect width="48" height="48" rx="12" fill="#3F3F46" />
+            <path d="M14 11C14 9.89543 14.8954 9 16 9H25.5C30.7467 9 34.5 12.2 34.5 16.8C34.5 19.7 33 21.9 30.6 23.1C33.8 24.3 36 27 36 30.8C36 35.9 31.8 39 25.8 39H16C14.8954 39 14 38.1046 14 37V11Z" fill="#FFFFFF" />
+            <rect x="19" y="14" width="2" height="20" rx="1" fill="#3F3F46" />
+            <rect x="16.8" y="14" width="1.4" height="7" rx="0.7" fill="#3F3F46" />
+            <rect x="21.8" y="14" width="1.4" height="7" rx="0.7" fill="#3F3F46" />
+            <path d="M16.8 20.5C16.8 22.8 23.2 22.8 23.2 20.5" stroke="#3F3F46" strokeWidth="1.5" />
+            <rect x="25.5" y="14.5" width="4.5" height="6.2" rx="3" fill="#3F3F46" />
+            <rect x="25.5" y="26.3" width="5.5" height="7.2" rx="3.4" fill="#3F3F46" />
+          </svg>
           <div>
             <div className="font-bold text-white leading-tight">BiteRoute</div>
-            <div className="text-[11px] text-emerald-300">Admin Console</div>
+            <div className="text-[11px] text-zinc-400">Admin Console</div>
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -135,12 +142,19 @@ export function AdminShell({
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] flex flex-col bg-[#101A17] text-slate-200 h-full z-10">
+          <aside className="relative w-64 max-w-[80vw] flex flex-col bg-[#18181B] text-zinc-200 h-full z-10">
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-brand flex items-center justify-center font-extrabold text-white text-xs">
-                  BR
-                </div>
+                <svg width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">
+                  <rect width="48" height="48" rx="12" fill="#3F3F46" />
+                  <path d="M14 11C14 9.89543 14.8954 9 16 9H25.5C30.7467 9 34.5 12.2 34.5 16.8C34.5 19.7 33 21.9 30.6 23.1C33.8 24.3 36 27 36 30.8C36 35.9 31.8 39 25.8 39H16C14.8954 39 14 38.1046 14 37V11Z" fill="#FFFFFF" />
+                  <rect x="19" y="14" width="2" height="20" rx="1" fill="#3F3F46" />
+                  <rect x="16.8" y="14" width="1.4" height="7" rx="0.7" fill="#3F3F46" />
+                  <rect x="21.8" y="14" width="1.4" height="7" rx="0.7" fill="#3F3F46" />
+                  <path d="M16.8 20.5C16.8 22.8 23.2 22.8 23.2 20.5" stroke="#3F3F46" strokeWidth="1.5" />
+                  <rect x="25.5" y="14.5" width="4.5" height="6.2" rx="3" fill="#3F3F46" />
+                  <rect x="25.5" y="26.3" width="5.5" height="7.2" rx="3.4" fill="#3F3F46" />
+                </svg>
                 <span className="font-bold text-white text-sm">BiteRoute</span>
               </div>
               <button

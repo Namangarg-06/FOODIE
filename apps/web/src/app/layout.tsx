@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BiteRouteLogo } from "@/components/BiteRouteLogo";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://biteroute.in"),
   title: {
-    default: "BiteRoute — Fresh Local Food & Flexible Tiffins in Indore",
+    default: "BiteRoute — Order • Enjoy • Repeat | Indore Food & Tiffins",
     template: "%s | BiteRoute",
   },
   description:
     "Discover verified local restaurants, cafes, cloud kitchens, and flexible weekly/monthly mess & tiffin subscriptions in Indore with transparent pricing.",
   openGraph: {
-    title: "BiteRoute — Built for Local Food & Daily Meals",
+    title: "BiteRoute — Your Complete Food Destination",
     description:
-      "Transparent food ordering and flexible daily tiffin subscriptions starting in Indore pilot zones (Vijay Nagar & Bhawarkua).",
+      "Restaurants, Cafes, Mess, Tiffin & Home Food — launching in Indore pilot zones (Vijay Nagar & Bhawarkua).",
     type: "website",
     locale: "en_IN",
   },
@@ -34,35 +35,38 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col">
-        <header className="border-b border-slate-200 bg-white sticky top-0 z-20">
-          <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-2 font-extrabold text-lg text-[#0E7C66]">
-              <span className="h-8 w-8 rounded-lg bg-[#0E7C66] text-white flex items-center justify-center text-sm">
-                BR
-              </span>
-              BiteRoute
+      <body className="min-h-screen flex flex-col bg-[#F5F5F6] text-zinc-900">
+        <header className="border-b border-zinc-200 bg-white/95 backdrop-blur sticky top-0 z-20">
+          <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+            <Link href="/" className="hover:opacity-90 transition">
+              <BiteRouteLogo size={36} subtitle="Order • Enjoy • Repeat" />
             </Link>
-            <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-slate-700">
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600">
               {NAV.map((item) => (
-                <Link key={item.href} href={item.href} className="hover:text-[#0E7C66]">
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="hover:text-zinc-950 transition"
+                >
                   {item.label}
                 </Link>
               ))}
             </nav>
-            <Link
-              href="/explore"
-              className="md:hidden px-3 py-1.5 rounded-lg bg-[#0E7C66] text-white text-xs font-semibold shrink-0"
-            >
-              Explore Food
-            </Link>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/explore"
+                className="px-3.5 py-2 rounded-xl bg-zinc-800 text-white text-xs font-semibold hover:bg-zinc-950 transition"
+              >
+                Explore Food
+              </Link>
+            </div>
           </div>
-          <nav className="md:hidden flex items-center gap-4 px-5 pb-2.5 overflow-x-auto text-xs font-medium text-slate-600">
+          <nav className="md:hidden flex items-center gap-4 px-5 pb-2.5 overflow-x-auto text-xs font-medium text-zinc-600">
             {NAV.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="whitespace-nowrap hover:text-[#0E7C66]"
+                className="whitespace-nowrap hover:text-zinc-950"
               >
                 {item.label}
               </Link>
@@ -72,19 +76,31 @@ export default function RootLayout({
 
         <main className="flex-1">{children}</main>
 
-        <footer className="bg-[#101A17] text-slate-300 text-sm py-10 px-5 mt-12">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-6">
+        <footer className="bg-[#18181B] text-zinc-300 text-sm py-10 px-5 mt-12 border-t border-zinc-800">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-6">
             <div>
-              <div className="font-bold text-white text-base">BiteRoute</div>
-              <p className="text-xs text-slate-400 mt-1">
-                Pilot Launch Market: Vijay Nagar & Bhawarkua, Indore, Madhya Pradesh.
+              <BiteRouteLogo
+                size={34}
+                inverted
+                subtitle="A Complete Food-Tech Platform for India"
+              />
+              <p className="text-xs text-zinc-400 mt-3">
+                Pilot Launch Market: Vijay Nagar &amp; Bhawarkua, Indore, Madhya Pradesh.
               </p>
             </div>
-            <div className="flex flex-wrap gap-5 text-xs">
-              <Link href="/indore/vijay-nagar" className="hover:text-white">Vijay Nagar</Link>
-              <Link href="/indore/bhawarkua" className="hover:text-white">Bhawarkua</Link>
-              <Link href="/legal" className="hover:text-white">Legal & Grievance</Link>
-              <Link href="/contact" className="hover:text-white">Help & Support</Link>
+            <div className="flex flex-wrap items-center gap-5 text-xs">
+              <Link href="/indore/vijay-nagar" className="hover:text-white">
+                Vijay Nagar
+              </Link>
+              <Link href="/indore/bhawarkua" className="hover:text-white">
+                Bhawarkua
+              </Link>
+              <Link href="/legal" className="hover:text-white">
+                Legal &amp; Grievance
+              </Link>
+              <Link href="/contact" className="hover:text-white">
+                Help &amp; Support
+              </Link>
             </div>
           </div>
         </footer>

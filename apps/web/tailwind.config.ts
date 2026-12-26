@@ -5,8 +5,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: "#0E7C66",
-        accent: "#F4A236",
+        brand: {
+          DEFAULT: "#374151",
+          dark: "#1F2937",
+          soft: "#F3F4F6",
+        },
+        accent: "#6B7280",
       },
     },
   },
