@@ -38,6 +38,15 @@ if not exist "apps\web\node_modules\next" (
     )
 )
 
+rem Stop any old stuck Next.js dev servers on ports 3000/3001 before clearing .next cache
+for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":3001" ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>nul
+for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr ":3000" ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>nul
+timeout /t 1 /nobreak >nul
+
+rem Clear stale .next dev caches so Internal Server Error / OuterLayoutRouter never happen
+if exist "apps\web\.next" rmdir /s /q "apps\web\.next"
+if exist "apps\admin_web\.next" rmdir /s /q "apps\admin_web\.next"
+
 rem Start Backend API (4000) directly if dist/main.js exists (NO nested cmd /c)
 if exist "apps\api\dist\main.js" (
     echo [2/4] Starting Backend API on port 4000...
@@ -73,7 +82,6 @@ echo [READY] Starting main web server on port 3001 right here.
 echo Once you see "Ready in ...", refresh any tab that loaded early. Ctrl+C to stop.
 echo.
 if exist "apps\web\node_modules\next\dist\bin\next" (
-    if exist "apps\web\.next" rmdir /s /q "apps\web\.next"
     pushd "apps\web"
     node "node_modules\next\dist\bin\next" dev -p 3001
     popd
