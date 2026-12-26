@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/biteroute_widgets.dart';
@@ -15,12 +16,16 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen> {
   final _couponCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
   String? _selectedAddressId;
+  String _paymentMethod = 'RAZORPAY';
+  String? _checkoutIdempotencyKey;
   bool _placingOrder = false;
 
   @override
   void dispose() {
     _couponCtrl.dispose();
+    _notesCtrl.dispose();
     super.dispose();
   }
 
@@ -64,10 +69,27 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
 
     setState(() => _placingOrder = true);
+    _checkoutIdempotencyKey ??= const Uuid().v4();
     try {
       final order = await ref.read(orderRepoProvider).placeOrder(
             addressId: addressId,
+            customerNotes: _notesCtrl.text.trim(),
+            idempotencyKey: _checkoutIdempotencyKey,
           );
+      _checkoutIdempotencyKey = null;
+
+      if (_paymentMethod == 'COD') {
+        try {
+          await ref.read(orderRepoProvider).selectCodPayment(order.id);
+        } on ApiException catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Order created (PENDING_PAYMENT). COD: ${e.message}')),
+            );
+          }
+        }
+      }
+
       await ref.read(cartProvider.notifier).refresh();
       ref.invalidate(ordersProvider);
       if (mounted) {
@@ -342,14 +364,62 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               ),
 
               const SizedBox(height: 12),
-              const Text(
-                'Note: Order is created in PENDING_PAYMENT status. Online Razorpay payment capture will be enabled in the Payments milestone.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: BiteRouteColors.lightTextMuted,
+
+              // Delivery Instructions & Payment Method
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Delivery Instructions',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _notesCtrl,
+                        maxLength: 200,
+                        decoration: const InputDecoration(
+                          hintText: 'e.g., Ring bell, leave at gate...',
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Payment Method',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      RadioListTile<String>(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        value: 'RAZORPAY',
+                        groupValue: _paymentMethod,
+                        title: const Text('Online Payment (Razorpay)'),
+                        subtitle: const Text(
+                          'Creates PENDING_PAYMENT order until Razorpay SDK keys are configured.',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        onChanged: (v) => setState(() => _paymentMethod = v ?? 'RAZORPAY'),
+                      ),
+                      RadioListTile<String>(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        value: 'COD',
+                        groupValue: _paymentMethod,
+                        title: const Text('Cash on Delivery (COD)'),
+                        subtitle: const Text(
+                          'Validated by backend cod_config rules.',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        onChanged: (v) => setState(() => _paymentMethod = v ?? 'COD'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+
+              const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: _placingOrder ? null : _placeOrder,
                 child: Text(

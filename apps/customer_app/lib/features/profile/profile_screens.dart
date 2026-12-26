@@ -391,10 +391,31 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifsAsync = ref.watch(notificationsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              try {
+                await ref.read(profileRepoProvider).markAllNotificationsRead();
+                ref.invalidate(notificationsProvider);
+              } on ApiException catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              }
+            },
+            child: const Text('Mark all read'),
+          ),
+        ],
+      ),
       body: notifsAsync.when(
         loading: () => const LoadingStateView(),
-        error: (e, _) => ErrorStateView(message: e.toString()),
+        error: (e, _) => ErrorStateView(
+          message: e.toString(),
+          onRetry: () => ref.invalidate(notificationsProvider),
+        ),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyStateView(
@@ -413,6 +434,10 @@ class NotificationsScreen extends ConsumerWidget {
                 title: Text(n.title,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(n.body),
+                onTap: () async {
+                  await ref.read(profileRepoProvider).markNotificationRead(n.id);
+                  ref.invalidate(notificationsProvider);
+                },
               );
             },
           );
@@ -422,22 +447,165 @@ class NotificationsScreen extends ConsumerWidget {
   }
 }
 
-class SupportScreen extends StatelessWidget {
+class SupportScreen extends ConsumerStatefulWidget {
   const SupportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Help & Support')),
-      body: const Padding(
-        padding: EdgeInsets.all(24),
-        child: EmptyStateView(
-          icon: Icons.support_agent_rounded,
-          title: 'BiteRoute Support',
-          subtitle:
-              'In-app support ticket chat will be connected in the Support milestone. For now, review your order details or cancel eligible orders directly from My Orders.',
+  ConsumerState<SupportScreen> createState() => _SupportScreenState();
+}
+
+class _SupportScreenState extends ConsumerState<SupportScreen> {
+  List<Map<String, dynamic>> _tickets = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!ref.read(authProvider).isAuthenticated) {
+      setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      _tickets = await ref.read(profileRepoProvider).listMyTickets();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _showCreateTicketDialog() async {
+    final subjectCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    String category = 'ORDER_ISSUE';
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('New Support Ticket'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: category,
+                  items: const [
+                    DropdownMenuItem(value: 'ORDER_ISSUE', child: Text('Order Issue')),
+                    DropdownMenuItem(value: 'PAYMENT_ISSUE', child: Text('Payment Issue')),
+                    DropdownMenuItem(value: 'REFUND_ISSUE', child: Text('Refund Issue')),
+                    DropdownMenuItem(value: 'SUBSCRIPTION_ISSUE', child: Text('Subscription')),
+                    DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+                  ],
+                  onChanged: (v) => setDialogState(() => category = v ?? 'ORDER_ISSUE'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: subjectCtrl,
+                  decoration: const InputDecoration(labelText: 'Subject'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Describe the issue'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await ref.read(profileRepoProvider).createSupportTicket(
+                        category: category,
+                        subject: subjectCtrl.text.trim(),
+                        description: descCtrl.text.trim(),
+                      );
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                } on ApiException catch (e) {
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx)
+                        .showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                }
+              },
+              child: const Text('Submit'),
+            ),
+          ],
         ),
       ),
+    );
+    if (created == true) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAuth = ref.watch(authProvider).isAuthenticated;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Help & Support')),
+      floatingActionButton: isAuth
+          ? FloatingActionButton.extended(
+              onPressed: _showCreateTicketDialog,
+              backgroundColor: BiteRouteColors.primary,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_comment_outlined),
+              label: const Text('New Ticket'),
+            )
+          : null,
+      body: !isAuth
+          ? EmptyStateView(
+              icon: Icons.support_agent_rounded,
+              title: 'Sign in for support',
+              subtitle: 'Sign in to create and track support tickets.',
+              actionLabel: 'Sign In',
+              onAction: () => context.push('/login'),
+            )
+          : _loading
+              ? const LoadingStateView(message: 'Loading tickets...')
+              : _error != null
+                  ? ErrorStateView(message: _error!, onRetry: _load)
+                  : _tickets.isEmpty
+                      ? const EmptyStateView(
+                          icon: Icons.support_agent_rounded,
+                          title: 'No support tickets',
+                          subtitle: 'Tap "New Ticket" if you need help with an order.',
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _tickets.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (_, i) {
+                            final t = _tickets[i];
+                            return Card(
+                              child: ListTile(
+                                title: Text('${t['subject'] ?? 'Ticket'}'),
+                                subtitle: Text(
+                                  '#${t['ticketNumber'] ?? ''} • ${t['category'] ?? ''}',
+                                ),
+                                trailing: Chip(
+                                  label: Text(
+                                    '${t['status'] ?? 'OPEN'}'.replaceAll('_', ' '),
+                                    style: const TextStyle(fontSize: 10),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
     );
   }
 }

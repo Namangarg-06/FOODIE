@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 import { AppType, DevicePlatform } from '@biteroute/db';
@@ -50,13 +50,30 @@ export class NotificationsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List notification history for authenticated user' })
-  list(@CurrentUser() user: AuthUser) {
+  @ApiOperation({ summary: 'List paginated notification history for authenticated user' })
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query('page') page = '1',
+    @Query('limit') limit = '50',
+  ) {
+    const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
     return this.prisma.notification.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      skip,
+      take,
     });
+  }
+
+  @Patch('read-all')
+  @ApiOperation({ summary: 'Mark all notifications as read for authenticated user' })
+  async markAllRead(@CurrentUser() user: AuthUser) {
+    const res = await this.prisma.notification.updateMany({
+      where: { userId: user.id, isRead: false },
+      data: { isRead: true, readAt: new Date() },
+    });
+    return { markedRead: res.count };
   }
 
   @Patch(':id/read')

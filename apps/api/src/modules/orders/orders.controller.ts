@@ -267,7 +267,23 @@ export class OrdersController {
             refunds: { orderBy: { createdAt: 'desc' } },
           },
         },
-        deliveryAssignment: true,
+        deliveryAssignment: {
+          select: {
+            id: true,
+            status: true,
+            distanceKm: true,
+            assignedAt: true,
+            pickedUpAt: true,
+            deliveredAt: true,
+            failureReason: true,
+            deliveryPartner: {
+              select: {
+                vehicleType: true,
+                user: { select: { fullName: true } },
+              },
+            },
+          },
+        },
       },
     });
     if (!order) {
@@ -332,14 +348,23 @@ export class OrdersController {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.order.update({
-        where: { id: order.id },
+      // Atomic status guard prevents cancelling if restaurant/rider advances concurrently
+      const guarded = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          customerId: user.id,
+          status: { in: CANCELLABLE_STATUSES },
+        },
         data: {
           status: OrderStatus.CANCELLED,
           cancelledAt: new Date(),
           cancelReason: dto.reason?.trim() ?? 'Cancelled by customer',
         },
       });
+      if (guarded.count === 0) {
+        throw new BadRequestException('Order status changed and can no longer be cancelled.');
+      }
+      const updated = await tx.order.findUnique({ where: { id: order.id } });
       await tx.orderEvent.create({
         data: {
           orderId: order.id,

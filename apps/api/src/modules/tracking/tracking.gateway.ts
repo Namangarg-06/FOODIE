@@ -18,7 +18,7 @@ import { TrackingService } from './tracking.service';
 
 @WebSocketGateway({
   cors: {
-    origin: (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
+    origin: (process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:3001')
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),

@@ -40,16 +40,16 @@ export default function HomePage() {
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/subscriptions"
+              href="/explore"
               className="px-5 py-3 rounded-xl bg-[#0E7C66] text-white font-semibold text-sm hover:opacity-90"
             >
-              Explore Meal Subscriptions
+              Browse Cafes, Food &amp; Mess →
             </Link>
             <Link
-              href="/restaurants"
+              href="/explore?category=MESS_TIFFIN"
               className="px-5 py-3 rounded-xl border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50"
             >
-              Partner Your Kitchen
+              Explore Meal Subscriptions
             </Link>
           </div>
         </div>
@@ -57,10 +57,37 @@ export default function HomePage() {
           <h2 className="font-bold text-lg text-[#0E7C66]">Why BiteRoute?</h2>
           <ul className="space-y-3 text-sm text-slate-700">
             <li>• <strong>FSSAI-Verified Kitchens Only:</strong> No unverified sellers go live.</li>
-            <li>• <strong>Built for Daily Meals:</strong> Weekly & monthly tiffins with real daily menus, skip cutoffs, and pause controls.</li>
+            <li>• <strong>Built for Daily Meals:</strong> Weekly &amp; monthly tiffins with real daily menus, skip cutoffs, and pause controls.</li>
             <li>• <strong>Transparent Pricing:</strong> Clear breakdown of food, delivery fee, platform fee, and taxes before checkout.</li>
             <li>• <strong>OTP-Verified Delivery:</strong> Secure pickup and customer delivery verification.</li>
           </ul>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-extrabold text-slate-900">Browse by Category</h2>
+          <Link href="/explore" className="text-sm font-semibold text-[#0E7C66] hover:underline">
+            View All →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { href: "/explore?category=RESTAURANT", emoji: "🍛", title: "Restaurants", sub: "Thalis, Indian & combos" },
+            { href: "/explore?category=CAFE", emoji: "☕", title: "Cafes", sub: "Coffee, chai & snacks" },
+            { href: "/explore?category=CLOUD_KITCHEN", emoji: "🥡", title: "Cloud Kitchens", sub: "Bowls, biryani & rolls" },
+            { href: "/explore?category=MESS_TIFFIN", emoji: "🍱", title: "Mess & Tiffin", sub: "Weekly & monthly plans" },
+          ].map((c) => (
+            <Link
+              key={c.title}
+              href={c.href}
+              className="border border-slate-200 rounded-2xl p-5 hover:border-[#0E7C66] hover:shadow-sm transition bg-white"
+            >
+              <div className="text-4xl">{c.emoji}</div>
+              <div className="font-bold text-base mt-3">{c.title}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{c.sub}</div>
+            </Link>
+          ))}
         </div>
       </section>
 

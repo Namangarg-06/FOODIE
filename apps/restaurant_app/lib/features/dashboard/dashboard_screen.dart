@@ -59,14 +59,21 @@ class PartnerDashboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 14),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.35,
-              children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 900
+                    ? 4
+                    : constraints.maxWidth >= 600
+                        ? 3
+                        : 2;
+                return GridView.count(
+                  crossAxisCount: cols,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1.35,
+                  children: [
                 StatCard(
                   label: "Today's Orders",
                   value: '${d.todayOrders}',
@@ -109,7 +116,9 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   value: d.avgRating > 0 ? d.avgRating.toStringAsFixed(1) : 'New',
                   icon: Icons.star_rounded,
                 ),
-              ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 18),
             const Text(
@@ -140,6 +149,11 @@ class PartnerDashboardScreen extends ConsumerWidget {
                   icon: Icons.bar_chart_rounded,
                   label: 'Reports & Payouts',
                   onTap: () => context.push('/reports'),
+                ),
+                _QuickBtn(
+                  icon: Icons.reviews_outlined,
+                  label: 'Reviews & Insights',
+                  onTap: () => context.push('/reviews'),
                 ),
                 _QuickBtn(
                   icon: Icons.person_outline_rounded,

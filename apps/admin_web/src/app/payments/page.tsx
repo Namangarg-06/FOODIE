@@ -22,7 +22,11 @@ export default function PaymentsPage() {
   const [message, setMessage] = useState<string | null>(null);
 
   async function load() {
-    setRows(await adminFetch<PaymentRow[]>("/admin/payments"));
+    try {
+      setRows(await adminFetch<PaymentRow[]>("/admin/payments"));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed to load payments.");
+    }
   }
 
   useEffect(() => {
@@ -30,12 +34,20 @@ export default function PaymentsPage() {
   }, []);
 
   async function initiateRefund(payment: PaymentRow) {
+    const amountInput = window.prompt(
+      `Refund amount in INR (leave blank for remaining full balance up to ₹${payment.amount}):`,
+    );
+    if (amountInput === null) return;
     const reason = window.prompt("Enter refund reason (min 4 characters):");
     if (!reason || reason.trim().length < 4) return;
     try {
+      const parsedAmount = amountInput.trim() ? Number(amountInput.trim()) : undefined;
       await adminFetch(`/payments/${payment.id}/refund`, {
         method: "POST",
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({
+          reason: reason.trim(),
+          ...(parsedAmount && !Number.isNaN(parsedAmount) ? { amount: parsedAmount } : {}),
+        }),
       });
       setMessage(
         "Refund initiated via Razorpay. Final settlement timing depends on the customer's bank/UPI provider.",
@@ -44,6 +56,28 @@ export default function PaymentsPage() {
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Refund failed.");
     }
+  }
+
+  function exportCsv(data: PaymentRow[]) {
+    const header = ["ProviderOrderId", "PaymentId", "Provider", "AmountINR", "Method", "HMACVerified", "Status", "CreatedAt"];
+    const lines = data.map((p) => [
+      p.providerOrderId,
+      p.providerPaymentId || "",
+      p.provider,
+      p.amount,
+      p.method || "",
+      String(p.signatureVerified),
+      p.status,
+      p.createdAt,
+    ]);
+    const csv = [header.join(","), ...lines.map((l) => l.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `biteroute-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   const filtered = rows.filter(
@@ -61,8 +95,17 @@ export default function PaymentsPage() {
           placeholder="Search Razorpay order/payment ID..."
           className="w-80 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
         />
-        <div className="text-xs text-slate-500">
-          Secret keys remain strictly on the NestJS backend.
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => exportCsv(filtered)}
+            disabled={filtered.length === 0}
+            className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+          >
+            Export CSV ({filtered.length})
+          </button>
+          <div className="text-xs text-slate-500">
+            Secret keys remain strictly on the NestJS backend.
+          </div>
         </div>
       </div>
 

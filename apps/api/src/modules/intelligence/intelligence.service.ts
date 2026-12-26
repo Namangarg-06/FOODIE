@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,7 +13,9 @@ import {
   OrderStatus,
   Prisma,
   SubscriptionStatus,
+  UserRole,
 } from '@biteroute/db';
+import { AuthUser } from '../../common/types/auth-user.type';
 import { calculateDistanceKm } from '../../common/utils/geo.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -167,7 +170,7 @@ export class IntelligenceService {
           select: {
             id: true,
             name: true,
-            price: true,
+            basePrice: true,
             discountedPrice: true,
             foodType: true,
             isBestseller: true,
@@ -229,7 +232,7 @@ export class IntelligenceService {
         name: m.name,
         restaurantId: r.id,
         restaurantName: r.name,
-        effectivePrice: Number(m.discountedPrice ?? m.price),
+        effectivePrice: Number(m.discountedPrice ?? m.basePrice),
         foodType: m.foodType,
         isBestseller: m.isBestseller,
         reasons: r.reasons,
@@ -302,7 +305,7 @@ export class IntelligenceService {
         select: {
           id: true,
           name: true,
-          price: true,
+          basePrice: true,
           discountedPrice: true,
           foodType: true,
           restaurantId: true,
@@ -345,7 +348,7 @@ export class IntelligenceService {
     let matchedFoods = menuItems
       .map((m) => ({
         ...m,
-        effectivePrice: Number(m.discountedPrice ?? m.price),
+        effectivePrice: Number(m.discountedPrice ?? m.basePrice),
       }))
       .filter(
         (m) =>
@@ -587,12 +590,28 @@ export class IntelligenceService {
   // 5. Restaurant Intelligence Dashboard (Partner-Scoped)
   // ---------------------------------------------------------------------------
 
-  async getRestaurantInsights(restaurantId: string) {
+  async getRestaurantInsights(restaurantId: string, requester: AuthUser) {
     const restaurant = await this.prisma.restaurant.findUnique({
       where: { id: restaurantId },
-      select: { id: true, name: true, avgRating: true, ratingCount: true },
+      select: {
+        id: true,
+        name: true,
+        avgRating: true,
+        ratingCount: true,
+        partner: { select: { userId: true } },
+      },
     });
     if (!restaurant) throw new NotFoundException('Restaurant not found.');
+
+    // Prevent IDOR: restaurant partners may only view insights for their OWN restaurant.
+    if (
+      requester.role === UserRole.RESTAURANT_PARTNER &&
+      restaurant.partner.userId !== requester.id
+    ) {
+      throw new ForbiddenException(
+        'You are not authorized to view insights for another restaurant.',
+      );
+    }
 
     const [orders, itemSales] = await Promise.all([
       this.prisma.order.findMany({
@@ -652,8 +671,10 @@ export class IntelligenceService {
       }
     }
 
+    const { partner: _partner, ...publicRestaurant } = restaurant;
+
     return {
-      restaurant,
+      restaurant: publicRestaurant,
       totalDeliveredOrders: orders.length,
       uniqueCustomers: customerCounts.size,
       repeatCustomers,

@@ -7,6 +7,7 @@ import '../../features/mess/mess_management_screen.dart';
 import '../../features/orders/partner_orders_screen.dart';
 import '../../features/profile/partner_profile_screen.dart';
 import '../../features/reports/reports_screen.dart';
+import '../../features/reviews/partner_reviews_screen.dart';
 
 final partnerRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -30,6 +31,10 @@ final partnerRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/menu', builder: (_, __) => const MenuManagementScreen()),
       GoRoute(path: '/mess', builder: (_, __) => const MessManagementScreen()),
       GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),
+      GoRoute(
+        path: '/reviews',
+        builder: (_, __) => const PartnerReviewsScreen(),
+      ),
       GoRoute(
         path: '/profile',
         builder: (_, __) => const PartnerProfileScreen(),

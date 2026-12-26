@@ -121,6 +121,72 @@ class PartnerProfileScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _showChangePasswordDialog(
+      BuildContext context, WidgetRef ref) async {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: currentCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Current Password'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: newCtrl,
+              obscureText: true,
+              decoration:
+                  const InputDecoration(labelText: 'New Password (min 8 chars)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (newCtrl.text.length < 8) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(
+                      content: Text('Password must be at least 8 characters.')),
+                );
+                return;
+              }
+              try {
+                await ref.read(partnerApiProvider).post(
+                  '/users/change-password',
+                  data: {
+                    'currentPassword': currentCtrl.text,
+                    'newPassword': newCtrl.text,
+                  },
+                );
+                if (ctx.mounted) {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Password updated securely.')),
+                  );
+                }
+              } on PartnerApiException catch (e) {
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx)
+                      .showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              }
+            },
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(partnerProfileProvider);
@@ -161,6 +227,13 @@ class PartnerProfileScreen extends ConsumerWidget {
                     subtitle: Text('${p.documents.length} submitted'),
                     trailing: const Icon(Icons.add),
                     onTap: () => _showDocDialog(context, ref),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.lock_outline_rounded),
+                    title: const Text('Change Password'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _showChangePasswordDialog(context, ref),
                   ),
                 ],
               ),

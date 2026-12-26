@@ -1,4 +1,5 @@
-import { AdminHierarchyRole } from '@biteroute/db';
+import { ForbiddenException } from '@nestjs/common';
+import { AdminHierarchyRole, UserRole } from '@biteroute/db';
 import {
   hasAdminPermission,
   IntelligenceService,
@@ -76,5 +77,30 @@ describe('IntelligenceService (recommendations, search, allocation, multi-city &
     expect(hasAdminPermission(AdminHierarchyRole.FINANCE_MANAGER, 'refunds:approve')).toBe(true);
     expect(hasAdminPermission(AdminHierarchyRole.CUSTOMER_SUPPORT, 'refunds:approve')).toBe(false);
     expect(hasAdminPermission(AdminHierarchyRole.MARKETING_MANAGER, 'campaigns:manage')).toBe(true);
+  });
+
+  it('blocks a restaurant partner from reading another restaurant insights (IDOR fix)', async () => {
+    const prisma = makePrisma();
+    prisma.restaurant = {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'rest-2',
+        name: 'Other Kitchen',
+        avgRating: 4.5,
+        ratingCount: 10,
+        partner: { userId: 'owner-2' },
+      }),
+    } as never;
+    const service = new IntelligenceService(prisma as never);
+
+    await expect(
+      service.getRestaurantInsights('rest-2', {
+        id: 'owner-1',
+        role: UserRole.RESTAURANT_PARTNER,
+        email: null,
+        phone: null,
+      }),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

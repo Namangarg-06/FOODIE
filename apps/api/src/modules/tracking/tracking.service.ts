@@ -74,10 +74,13 @@ export class TrackingService {
     }
 
     if (
+      !Number.isFinite(payload.latitude) ||
+      !Number.isFinite(payload.longitude) ||
       payload.latitude < -90 ||
       payload.latitude > 90 ||
       payload.longitude < -180 ||
-      payload.longitude > 180
+      payload.longitude > 180 ||
+      (payload.latitude === 0 && payload.longitude === 0)
     ) {
       throw new BadRequestException('Invalid GPS coordinates.');
     }
@@ -277,6 +280,10 @@ export class TrackingService {
       const elapsedMins = a.assignedAt
         ? Math.floor((now - a.assignedAt.getTime()) / 60_000)
         : 0;
+      const lastLocationAt = a.deliveryPartner?.lastLocationAt ?? null;
+      const lastLocationAgeMins = lastLocationAt
+        ? Math.floor((now - lastLocationAt.getTime()) / 60_000)
+        : null;
       return {
         assignmentId: a.id,
         orderId: a.order.id,
@@ -288,7 +295,9 @@ export class TrackingService {
         vehicleType: a.deliveryPartner?.vehicleType ?? null,
         approxLat: roundApprox(a.deliveryPartner?.currentLat),
         approxLng: roundApprox(a.deliveryPartner?.currentLng),
-        lastLocationAt: a.deliveryPartner?.lastLocationAt ?? null,
+        lastLocationAt,
+        lastLocationAgeMins,
+        isGpsStale: lastLocationAgeMins === null || lastLocationAgeMins > 10,
         elapsedMins,
         isDelayed: elapsedMins > 45,
       };

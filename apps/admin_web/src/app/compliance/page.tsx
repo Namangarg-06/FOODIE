@@ -22,20 +22,34 @@ interface TicketRow {
 export default function CompliancePage() {
   const [partners, setPartners] = useState<PendingPartner[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
       adminFetch<PendingPartner[]>("/admin/partners/pending"),
       adminFetch<TicketRow[]>("/admin/tickets"),
-    ]).then(([p, t]) => {
-      setPartners(p);
-      setTickets(t);
-    });
+    ])
+      .then(([p, t]) => {
+        setPartners(p);
+        setTickets(t);
+      })
+      .catch((err) => {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load compliance data from backend.",
+        );
+      });
   }, []);
 
   return (
     <AdminShell title="Legal & Regulatory Compliance (India)">
       <div className="space-y-6">
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs text-rose-800">
+            {error}
+          </div>
+        )}
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
           <strong>Important Notice:</strong> All legal templates in{" "}
           <span className="font-mono">docs/legal/</span> are drafts requiring review

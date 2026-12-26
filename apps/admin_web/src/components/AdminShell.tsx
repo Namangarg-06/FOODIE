@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Menu,
   Percent,
   Receipt,
   Settings,
@@ -18,8 +19,9 @@ import {
   Tag,
   Users,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
-import { clearAdminToken, getAdminToken } from "@/lib/api";
+import { adminFetch, clearAdminToken, getAdminRefreshToken, getAdminToken } from "@/lib/api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -51,6 +53,21 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleLogout = async () => {
+    const refreshToken = getAdminRefreshToken();
+    try {
+      await adminFetch("/auth/logout", {
+        method: "POST",
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      });
+    } catch {
+      // Clear local session even if backend is unreachable
+    }
+    clearAdminToken();
+    router.replace("/login");
+  };
 
   useEffect(() => {
     const token = getAdminToken();
@@ -103,10 +120,7 @@ export function AdminShell({
         </nav>
         <div className="p-3 border-t border-white/10">
           <button
-            onClick={() => {
-              clearAdminToken();
-              router.replace("/login");
-            }}
+            onClick={handleLogout}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-300 hover:bg-rose-500/10"
           >
             <LogOut className="h-4 w-4" />
@@ -115,15 +129,82 @@ export function AdminShell({
         </div>
       </aside>
 
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] flex flex-col bg-[#101A17] text-slate-200 h-full z-10">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-lg bg-brand flex items-center justify-center font-extrabold text-white text-xs">
+                  BR
+                </div>
+                <span className="font-bold text-white text-sm">BiteRoute</span>
+              </div>
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10"
+                aria-label="Close navigation menu"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                      active
+                        ? "bg-brand text-white"
+                        : "text-slate-300 hover:bg-white/10"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="p-3 border-t border-white/10">
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-300 hover:bg-rose-500/10"
+              >
+                <LogOut className="h-4 w-4" />
+                Logout
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
-          <h1 className="text-lg font-bold text-slate-900 truncate">{title}</h1>
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <h1 className="text-base md:text-lg font-bold text-slate-900 truncate">
+              {title}
+            </h1>
+          </div>
+          <div className="flex items-center gap-2 md:gap-3 text-xs text-slate-500 shrink-0">
             <BarChart3 className="h-4 w-4 text-brand" />
-            <span>Live Backend Data</span>
+            <span className="hidden sm:inline">Live Backend Data</span>
           </div>
         </header>
-        <main className="flex-1 p-6 overflow-x-auto">{children}</main>
+        <main className="flex-1 p-4 md:p-6 overflow-x-auto">{children}</main>
       </div>
     </div>
   );

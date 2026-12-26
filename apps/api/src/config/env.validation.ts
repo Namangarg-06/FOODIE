@@ -24,7 +24,7 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
-  CORS_ORIGINS: string = 'http://localhost:3000';
+  CORS_ORIGINS: string = 'http://localhost:3000,http://localhost:3001';
 
   @IsString()
   @MinLength(10)
@@ -88,6 +88,34 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   SMS_PROVIDER?: string;
+
+  @IsString()
+  @IsOptional()
+  GOOGLE_MAPS_SERVER_API_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  S3_ENDPOINT?: string;
+
+  @IsString()
+  @IsOptional()
+  S3_BUCKET?: string;
+
+  @IsString()
+  @IsOptional()
+  S3_REGION?: string;
+
+  @IsString()
+  @IsOptional()
+  S3_PUBLIC_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  FIREBASE_PROJECT_ID?: string;
+
+  @IsString()
+  @IsOptional()
+  REDIS_URL?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

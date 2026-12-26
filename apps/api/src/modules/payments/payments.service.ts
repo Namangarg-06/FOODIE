@@ -95,6 +95,26 @@ export class PaymentsService {
       throw new BadRequestException('Minimum payable amount for Razorpay is ₹1.00.');
     }
 
+    // Reuse existing PENDING Razorpay order for the same amount to avoid duplicate payment orders
+    if (
+      order.payment &&
+      order.payment.provider === PaymentProvider.RAZORPAY &&
+      order.payment.status === PaymentStatus.PENDING &&
+      order.payment.providerOrderId.startsWith('order_') &&
+      Math.round(Number(order.payment.amount) * 100) === amountPaise
+    ) {
+      return {
+        keyId,
+        paymentId: order.payment.id,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        razorpayOrderId: order.payment.providerOrderId,
+        amountPaise,
+        currency: order.currency,
+        reused: true,
+      };
+    }
+
     const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
     const response = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
@@ -334,9 +354,35 @@ export class PaymentsService {
       } else if (payload.event === 'refund.processed') {
         const refundEntity = payload.payload?.refund?.entity;
         if (refundEntity?.id) {
+          const updatedRefund = await this.prisma.refund.findFirst({
+            where: { providerRefundId: refundEntity.id },
+          });
+          if (updatedRefund) {
+            await this.prisma.refund.update({
+              where: { id: updatedRefund.id },
+              data: { status: RefundStatus.PROCESSED, processedAt: new Date() },
+            });
+            const agg = await this.prisma.refund.aggregate({
+              where: { paymentId: updatedRefund.paymentId, status: RefundStatus.PROCESSED },
+              _sum: { amount: true },
+            });
+            const payment = await this.prisma.payment.findUnique({
+              where: { id: updatedRefund.paymentId },
+            });
+            if (payment && Number(agg._sum.amount ?? 0) >= Number(payment.amount)) {
+              await this.prisma.payment.update({
+                where: { id: payment.id },
+                data: { status: PaymentStatus.REFUNDED },
+              });
+            }
+          }
+        }
+      } else if (payload.event === 'refund.failed') {
+        const refundEntity = payload.payload?.refund?.entity;
+        if (refundEntity?.id) {
           await this.prisma.refund.updateMany({
             where: { providerRefundId: refundEntity.id },
-            data: { status: RefundStatus.PROCESSED, processedAt: new Date() },
+            data: { status: RefundStatus.FAILED },
           });
         }
       }
@@ -453,9 +499,26 @@ export class PaymentsService {
       );
     }
 
-    const refundAmount = dto.amount ?? Number(payment.amount);
-    if (refundAmount <= 0 || refundAmount > Number(payment.amount)) {
-      throw new BadRequestException('Invalid refund amount.');
+    const existingRefunds = await this.prisma.refund.aggregate({
+      where: {
+        paymentId: payment.id,
+        status: { in: [RefundStatus.INITIATED, RefundStatus.PROCESSED] },
+      },
+      _sum: { amount: true },
+    });
+    const alreadyRefunded = Number(existingRefunds._sum.amount ?? 0);
+    const remainingRefundable =
+      Math.round((Number(payment.amount) - alreadyRefunded) * 100) / 100;
+
+    if (remainingRefundable <= 0) {
+      throw new ConflictException('This payment has already been fully refunded.');
+    }
+
+    const refundAmount = dto.amount ?? remainingRefundable;
+    if (refundAmount <= 0 || refundAmount > remainingRefundable) {
+      throw new BadRequestException(
+        `Invalid refund amount. Maximum remaining refundable amount is ₹${remainingRefundable}.`,
+      );
     }
 
     const { keyId, keySecret } = this.getRazorpayCredentials();
@@ -529,20 +592,29 @@ export class PaymentsService {
           capturedAt: new Date(),
         },
       });
-      const order = await tx.order.update({
+      const existingOrder = await tx.order.findUnique({
         where: { id: orderId },
-        data: { status: OrderStatus.PLACED, placedAt: new Date() },
+        select: { id: true, status: true },
       });
-      await tx.orderEvent.create({
-        data: {
-          orderId,
-          actorId,
-          fromStatus: OrderStatus.PENDING_PAYMENT,
-          toStatus: OrderStatus.PLACED,
-          note: 'Payment verified via Razorpay HMAC signature.',
-        },
-      });
-      return { payment, order };
+
+      // Safe out-of-order guard: only advance PENDING_PAYMENT -> PLACED
+      let order = existingOrder;
+      if (existingOrder?.status === OrderStatus.PENDING_PAYMENT) {
+        order = await tx.order.update({
+          where: { id: orderId },
+          data: { status: OrderStatus.PLACED, placedAt: new Date() },
+        });
+        await tx.orderEvent.create({
+          data: {
+            orderId,
+            actorId,
+            fromStatus: OrderStatus.PENDING_PAYMENT,
+            toStatus: OrderStatus.PLACED,
+            note: 'Payment verified via Razorpay HMAC signature.',
+          },
+        });
+      }
+      return { payment, order: order! };
     });
   }
 }

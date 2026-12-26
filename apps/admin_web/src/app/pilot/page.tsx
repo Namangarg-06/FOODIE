@@ -449,15 +449,21 @@ export default function PilotOperationsPage() {
                     type="checkbox"
                     checked={Boolean(modeState.checklist[key])}
                     onChange={async (e) => {
-                      await adminFetch("/pilot/mode", {
-                        method: "PATCH",
-                        body: JSON.stringify({
-                          mode: modeState.mode,
-                          confirmApproval: false,
-                          checklist: { [key]: e.target.checked },
-                        }),
-                      });
-                      loadAll();
+                      try {
+                        await adminFetch("/pilot/mode", {
+                          method: "PATCH",
+                          body: JSON.stringify({
+                            mode: modeState.mode,
+                            confirmApproval: false,
+                            checklist: { [key]: e.target.checked },
+                          }),
+                        });
+                        loadAll();
+                      } catch (err) {
+                        setError(
+                          err instanceof Error ? err.message : "Failed to update checklist item"
+                        );
+                      }
                     }}
                   />
                   <span>{CHECKLIST_LABELS[key] ?? key}</span>

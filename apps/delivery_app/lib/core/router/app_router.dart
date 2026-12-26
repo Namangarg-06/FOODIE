@@ -6,6 +6,7 @@ import '../../features/dashboard/rider_dashboard_screen.dart';
 import '../../features/earnings/rider_earnings_screen.dart';
 import '../../features/history/rider_history_screen.dart';
 import '../../features/profile/rider_profile_screen.dart';
+import '../../features/support/rider_support_notifications_screens.dart';
 
 final riderRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -33,6 +34,14 @@ final riderRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile',
         builder: (_, __) => const RiderProfileScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, __) => const RiderNotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        builder: (_, __) => const RiderSupportScreen(),
       ),
     ],
   );

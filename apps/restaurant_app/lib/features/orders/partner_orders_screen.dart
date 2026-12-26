@@ -24,11 +24,14 @@ class PartnerOrdersScreen extends ConsumerWidget {
               onPressed: () => ref.invalidate(partnerOrdersProvider),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'New'),
-              Tab(text: 'In Kitchen'),
-              Tab(text: 'Done'),
+              Tab(
+                text:
+                    'New (${ordersAsync.valueOrNull?.where((o) => o.status == 'PLACED').length ?? 0})',
+              ),
+              const Tab(text: 'In Kitchen'),
+              const Tab(text: 'Done'),
             ],
           ),
         ),
@@ -54,6 +57,8 @@ class PartnerOrdersScreen extends ConsumerWidget {
                       'DELIVERED',
                       'CANCELLED',
                       'REJECTED',
+                      'FAILED_DELIVERY',
+                      'REFUNDED',
                     ].contains(o.status))
                 .toList();
 

@@ -15,12 +15,17 @@ export class RestaurantsController {
   searchFoods(
     @Query('q') query?: string,
     @Query('pureVeg') pureVeg?: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '40',
   ) {
     const trimmed = query?.trim();
+    const take = Math.min(Math.max(Number(limit) || 40, 1), 60);
+    const skip = (Math.max(Number(page) || 1, 1) - 1) * take;
     return this.prisma.menuItem.findMany({
       where: {
         deletedAt: null,
         isAvailable: true,
+        isRemovedByAdmin: false,
         restaurant: {
           approvalStatus: ApprovalStatus.APPROVED,
           isActive: true,
@@ -47,7 +52,8 @@ export class RestaurantsController {
           },
         },
       },
-      take: 40,
+      skip,
+      take,
     });
   }
 

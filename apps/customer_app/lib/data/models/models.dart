@@ -450,6 +450,7 @@ class OrderModel {
         'DELIVERED',
         'CANCELLED',
         'REJECTED',
+        'FAILED_DELIVERY',
         'REFUNDED',
       ].contains(status);
 

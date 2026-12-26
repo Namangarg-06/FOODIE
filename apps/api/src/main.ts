@@ -18,6 +18,16 @@ async function bootstrap() {
   // Security headers
   app.use(helmet());
 
+  // Trust reverse proxy headers (X-Forwarded-For / X-Forwarded-Proto) in staging/production
+  const nodeEnv = configService.get<string>('NODE_ENV', 'development');
+  if (nodeEnv === 'production' || nodeEnv === 'staging' || process.env.TRUST_PROXY === '1') {
+    const httpAdapter = app.getHttpAdapter();
+    const expressInstance = httpAdapter.getInstance();
+    if (typeof expressInstance?.set === 'function') {
+      expressInstance.set('trust proxy', 1);
+    }
+  }
+
   // CORS allowlist from environment variable
   const corsOrigins = configService
     .get<string>('CORS_ORIGINS', 'http://localhost:3000')
@@ -70,9 +80,12 @@ async function bootstrap() {
   }
 
   const port = configService.get<number>('API_PORT', 4000);
-  await app.listen(port);
-  logger.log(`BiteRoute API running at http://localhost:${port}/v1`);
-  logger.log(`Swagger docs available at http://localhost:${port}/docs`);
+  // Bind 0.0.0.0 so Docker, Render, Railway, and Cloud Run health checks reach the server
+  await app.listen(port, '0.0.0.0');
+  logger.log(`BiteRoute API running on port ${port} (prefix /v1, env=${nodeEnv})`);
+  if (nodeEnv !== 'production') {
+    logger.log(`Swagger docs available at http://localhost:${port}/docs`);
+  }
 }
 
 bootstrap();

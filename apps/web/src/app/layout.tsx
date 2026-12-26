@@ -20,11 +20,10 @@ export const metadata: Metadata = {
 };
 
 const NAV = [
-  { href: "/how-it-works", label: "How It Works" },
+  { href: "/explore", label: "Explore Food & Mess" },
   { href: "/subscriptions", label: "Meal Subscriptions" },
+  { href: "/how-it-works", label: "How It Works" },
   { href: "/restaurants", label: "Partner With Us" },
-  { href: "/delivery-partners", label: "Ride With Us" },
-  { href: "/about", label: "About" },
   { href: "/contact", label: "Support" },
 ];
 
@@ -51,7 +50,24 @@ export default function RootLayout({
                 </Link>
               ))}
             </nav>
+            <Link
+              href="/explore"
+              className="md:hidden px-3 py-1.5 rounded-lg bg-[#0E7C66] text-white text-xs font-semibold shrink-0"
+            >
+              Explore Food
+            </Link>
           </div>
+          <nav className="md:hidden flex items-center gap-4 px-5 pb-2.5 overflow-x-auto text-xs font-medium text-slate-600">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="whitespace-nowrap hover:text-[#0E7C66]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </header>
 
         <main className="flex-1">{children}</main>

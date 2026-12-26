@@ -404,3 +404,149 @@ java -version
 > **Code / Docs Status:** Added `City`, `AdminRoleAssignment`, and `SearchEvent` models (now **64 PostgreSQL tables**), NestJS `IntelligenceModule` (consent-first recommendations, Levenshtein smart search, fresh-GPS delivery allocation scorer, BI + clearly labeled `ESTIMATE_ONLY` forecast, restaurant insights, multi-city, 7-role admin hierarchy), unit spec (`intelligence.service.spec.ts`), Admin `/intelligence` dashboard (5 tabs), and all 10 docs in `docs/scale/`.  
 > **Production / National-Scale Verdict:** **CODE-COMPLETE PRE-ALPHA — NOT production-ready or national-scale verified yet.** Requires local migrations/tests/builds, real cloud integrations, Advocate & CA sign-off, and proven Indore pilot unit economics before expanding to other cities.  
 > **Test / Migration Status:** **NOT EXECUTED HERE** (previous sandbox terminal commands returned `Access is denied.` and running `node -v` outside the sandbox was declined).
+
+---
+
+## 27. Step 22 Update — Error Fixes & Project Stabilization
+
+> **Date:** 2026-12-26  
+> **Fixes Applied:**
+> - **IDOR Security Fix (CRITICAL):** `GET /v1/intelligence/restaurants/:restaurantId/insights` now verifies `partner.userId === requester.id` for `RESTAURANT_PARTNER`, strips `partner` (`userId`) from responses, and includes a unit test asserting `ForbiddenException`.
+> - **Admin Web Session Stability:** Added automatic JWT refresh-token rotation + 401 redirect to `/login` in `apps/admin_web/src/lib/api.ts`, saved `refreshToken` on login, and added best-effort `/auth/logout` call in `AdminShell.tsx`.
+> - **Responsive Navigation Fixes:** Added mobile drawer toggle (`Menu`/`X`) in `AdminShell.tsx` and mobile horizontal nav bar + Explore CTA in `apps/web/src/app/layout.tsx`.
+> - **CORS & Env Validation:** Updated default `CORS_ORIGINS` to `http://localhost:3000,http://localhost:3001` in `env.validation.ts` and `tracking.gateway.ts`; declared optional Maps/S3/Firebase/Redis env vars.
+> - **Unhandled Error Fixes:** Added `try/catch` error banners in `compliance/page.tsx`, `marketing/page.tsx`, `intelligence/page.tsx`, and `pilot/page.tsx`.
+> **Test / Git Push Status:** **NOT EXECUTED HERE** (terminal commands returned `Access is denied.`). Run the verification & `git push` commands in CMD/PowerShell before Step 23.
+
+---
+
+## 28. Step 23 Update — Database Integration Fixes & CRUD Verification Script
+
+> **Date:** 2026-12-26  
+> **Database Stack:** **PostgreSQL 16 + PostGIS + Prisma ORM 5.22** (`packages/db/prisma/schema.prisma`, **64 models**, reused — zero duplicate DB created).  
+> **Real Bugs Fixed:**
+> - **`MenuItem.price` → `MenuItem.basePrice`** mismatch fixed in `apps/api/src/modules/intelligence/intelligence.service.ts` (4 occurrences — would have broken `tsc` & runtime queries!).
+> - Added Prisma error mappings (`P2003` FK violation → `400`, `P2000` too long → `400`, `PrismaClientInitializationError` → `503`) in `apps/api/src/common/filters/all-exceptions.filter.ts`.
+> - Updated `.env.example` `CORS_ORIGINS` to include `http://localhost:3001`.
+> - Updated dev-only `packages/db/prisma/seed.ts` to Indore (`Vijay Nagar` & `Bhawarkua`), approved sample `SubscriptionPlan` rows, and added dev-only `Customer` (+ `Address` + `Cart`) & `DeliveryPartner`.
+> - Added `packages/db/prisma/verify-crud.ts` (`pnpm --filter @biteroute/db verify-crud`) to test real PostgreSQL CRUD + clean up automatically.  
+> **Runtime / Migration Status:** **NOT EXECUTED HERE** (no Docker/PostgreSQL running on user PC yet + sandbox terminal returns `Access is denied.`). Pending live Postgres URL + `migrate:dev` + `verify-crud` before Step 24.
+
+---
+
+## 29. Step 24 Update — Complete Backend API Hardening & Global Category CRUD
+
+> **Date:** 2026-12-26  
+> **Reused:** All 21 existing NestJS modules under `apps/api/src/modules/` (zero duplicates, zero rebuilds).  
+> **Enhancements & Fixes Applied:**
+> - Added **Admin-only global category CRUD** (`POST /v1/categories`, `PATCH /v1/categories/:id`, `DELETE /v1/categories/:id` soft-deactivation) in `categories.controller.ts`.
+> - Fixed missing **`isRemovedByAdmin: false`** filter and added `page`/`limit` pagination on `GET /v1/restaurants/search-foods`.
+> - Added optional `page`/`limit` pagination and **`PATCH /v1/notifications/read-all`** in `notifications.controller.ts`.
+> - Created concise verified endpoint reference: `docs/API_ENDPOINTS_STEP24.md`.  
+> **Test Status:** **NOT EXECUTED HERE** (terminal commands returned `Access is denied.`). Pending live Postgres + Node 22 LTS + `pnpm --filter @biteroute/api test` / `test:e2e`.
+
+---
+
+## 30. Step 25 Update — Customer App Integration Upgrades (`apps/customer_app`)
+
+> **Date:** 2026-12-26  
+> **Upgraded Existing Screens (Zero Rebuild / Zero Duplicates):**
+> - **Repositories (`repositories.dart`):** Added `trackOrder`, `selectCodPayment`, `submitReview`, `markNotificationRead`, `markAllNotificationsRead`, `listMyTickets`, `createSupportTicket`, and caller-controlled `idempotencyKey` on `placeOrder`.
+> - **Checkout (`cart_screen.dart`):** Added Delivery Instructions input, Payment Method selector (`RAZORPAY` vs `COD` — zero fake payment success!), and persistent `_checkoutIdempotencyKey` preventing duplicate submissions.
+> - **Orders & Tracking (`orders_screens.dart`):** Replaced hardcoded `0.25` bar with real 8-step order lifecycle timeline + `Refresh` calling `GET /orders/:id/track`, Delivery OTP handover display, rider name display (when assigned), `DELIVERED`-only `Rate & Review` modal (`POST /reviews`), and `try/catch` error guard on Reorder.
+> - **Notifications & Support (`profile_screens.dart`):** Added `Mark all read` + tap-to-mark-read, and replaced static `SupportScreen` placeholder with live ticket listing & creation (`GET /support/tickets/my`, `POST /support/tickets`).
+> - **Models (`models.dart`):** Added `FAILED_DELIVERY` to `OrderModel.isActive` exclusion list.  
+> **Test Status:** **NOT EXECUTED HERE** (no Flutter runtime/sandbox access). Pending `flutter analyze`, `flutter test`, and live backend E2E verification.
+
+---
+
+## 31. Step 26 Update — Restaurant Partner App Upgrades (`apps/restaurant_app`)
+
+> **Date:** 2026-12-26  
+> **Upgraded Existing App (Zero Rebuild / Zero Duplicates):**
+> - **Responsive Dashboard (`dashboard_screen.dart`):** KPI grid adapts 2/3/4 columns via `LayoutBuilder` (mobile/tablet/desktop) + added `Reviews & Insights` shortcut.
+> - **Order Queue (`partner_orders_screen.dart`):** Added live `New (N)` badge on tab header and included `FAILED_DELIVERY` & `REFUNDED` in the `Done` tab.
+> - **Reviews & Insights (`partner_reviews_screen.dart`, route `/reviews`):** Displays real best-sellers, repeat customers, actionable tips (`GET /intelligence/restaurants/:id/insights`), customer reviews (`GET /reviews/restaurant/:id`), and partner reply modal (`POST /reviews/:id/reply`).
+> - **Account Security (`partner_profile_screen.dart`):** Added `Change Password` dialog (`POST /users/change-password`).
+> - Fixed tiny doc typo in `docs/API_ENDPOINTS_STEP24.md` (`/customer/register` → `/register`).  
+> **Test Status:** **NOT EXECUTED HERE** (sandbox terminal returns `Access is denied.`). Pending `flutter analyze`, `flutter test`, and live backend E2E check.
+
+---
+
+## 32. Step 27 Update — Delivery Partner App Upgrades (`apps/delivery_app`)
+
+> **Date:** 2026-12-26  
+> **Upgraded Existing App (Zero Rebuild / Zero Duplicates):**
+> - **Safe Maps Guard (`active_delivery_screen.dart`):** Blocks launching Google Maps to `(0, 0)` when coordinates are missing and handles `launchUrl` failures cleanly.
+> - **Notifications & Support (`rider_support_notifications_screens.dart`, routes `/notifications` & `/support`):** Real notification history + mark-read/mark-all-read (`GET /notifications`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`) and live rider support tickets (`GET /support/tickets/my`, `POST /support/tickets` for delivery/customer/restaurant/payout issues).
+> - **Profile Safety & Security (`rider_profile_screen.dart`):** Wrapped location-consent toggle in `try/catch`, added `Change Password` dialog (`POST /users/change-password`), and linked Notifications & Help/Support.
+> - **Dashboard (`rider_dashboard_screen.dart`):** Added notifications bell icon.  
+> **Test Status:** **NOT EXECUTED HERE** (sandbox terminal returns `Access is denied.`). Pending `flutter analyze`, `flutter test`, and 2-device live GPS E2E test.
+
+---
+
+## 33. Step 28 Update — Super Admin Dashboard Hardening (`apps/admin_web`)
+
+> **Date:** 2026-12-26  
+> **Upgraded Existing Pages (Zero Rebuild / Zero Duplicates):**
+> - **Orders (`orders/page.tsx`):** Added search by Order # / Customer / Restaurant, status filter dropdown, **CSV export**, and `try/catch` error banner.
+> - **Categories & Content (`content/page.tsx`):** Wired **Global Category CRUD** (`GET /categories?includeInactive=true`, `POST /categories`, `DELETE /categories/:id` deactivate with confirmation) alongside banners + error handling.
+> - **Support & Review Moderation (`support/page.tsx`):** Added **Reported Reviews Moderation** table (`GET /reviews/admin/reports`, `PATCH /reviews/admin/:reviewId/moderate` hide/restore with confirmation) + error handling.
+> - **Settings & Security (`settings/page.tsx`):** Added **Change Admin Password** (`POST /users/change-password`, min 12 chars), **Audit Log CSV export**, and error handling.  
+> **Test Status:** **NOT EXECUTED HERE** (sandbox terminal returns `Access is denied.`). Pending `pnpm --filter @biteroute/admin-web typecheck && build` + live Postgres QA.
+
+---
+
+## 34. Step 29 Update — Razorpay Payment Gateway Hardening
+
+> **Date:** 2026-12-26  
+> **Reused:** Existing `PaymentsModule` (`apps/api/src/modules/payments/`), `payments` / `refunds` / `webhook_events` tables, and Admin `/payments`.  
+> **Critical Fixes & Upgrades:**
+> - **Over-Refund Prevention (`payments.service.ts`):** Aggregates `INITIATED` + `PROCESSED` refunds before allowing partial/full refunds (blocks refunding > remaining balance!).
+> - **Duplicate Payment Order Guard:** Reuses an existing `PENDING` Razorpay order matching the exact amount instead of spawning duplicates on interrupted retries.
+> - **Out-of-Order Safety:** `markPaymentCapturedTransactional` only advances `PENDING_PAYMENT` → `PLACED` (never overwrites `ACCEPTED`/`PREPARING`/`DELIVERED`).
+> - **Webhook Lifecycle:** Added `refund.failed` handling and auto-marks `payment.status = REFUNDED` once processed refunds cover the full captured amount.
+> - **Tests & Admin UI:** Added over-refund unit test in `payments.service.spec.ts`; added partial refund prompt, error handling & CSV export in `apps/admin_web/src/app/payments/page.tsx`.
+> - **Docs:** Created `docs/RAZORPAY_SETUP_GUIDE.md`.  
+> **Live Status:** **TEST MODE READY (NOT executed here)** — no fake credentials or live switches made.
+
+---
+
+## 35. Step 30 Update — Live Order Tracking & GPS Hardening
+
+> **Date:** 2026-12-26  
+> **Reused:** Existing `TrackingModule` (`Socket.IO` + Google Maps Directions proxy), `orders.controller.ts` (`/track`), Customer `OrderDetailScreen`, Rider `ActiveDeliveryScreen`, and Admin `/tracking`.  
+> **Fixes & Upgrades:**
+> - **NaN / `(0,0)` GPS Validation Fix (`tracking.service.ts`):** Rejects non-finite (`NaN`, `Infinity`) and null-island `(0, 0)` coordinates + unit test in `tracking.service.spec.ts`.
+> - **Admin Stale-GPS Detection (`tracking.service.ts`, `tracking/page.tsx`):** Added `lastLocationAgeMins` & `isGpsStale` (>10 min or `null`) + `STALE GPS` warning badge alongside ~110m approx coords.
+> - **Customer Honest GPS Timestamp (`orders_screens.dart`):** Displays real `lastLocationAt` timestamp or *"Live GPS awaiting rider update."* — zero fabricated pins.
+> - **Docs:** Created `docs/GOOGLE_MAPS_SETUP_GUIDE.md`.  
+> **Live Status:** **Backend & UI Tracking Logic Complete (Pre-Alpha) — NOT runtime-verified here.** Native `google_maps_flutter`, `socket_io_client`, and background GPS service require Android/iOS setup + restricted Google Maps keys.
+
+---
+
+## 36. Step 31 Update — Security Sweep, Order Leak Fix & Pre-Launch Report
+
+> **Date:** 2026-12-26  
+> **New Security Fixes Applied (`orders.controller.ts`):**
+> - Replaced `deliveryAssignment: true` in `GET /v1/orders/:id` with strict `select` so internal `pickupOtp` & `rejectedByPartnerIds` are **never leaked** to customers.
+> - Converted `POST /v1/orders/:id/cancel` to an **atomic conditional `updateMany`** preventing concurrent status race conditions.
+> **Static Audit Report Created:** `docs/STEP31_SECURITY_PERF_E2E_REPORT.md` (10 cumulative bugs fixed across Steps 22–31, honest unexecuted test matrix, 7 mandatory pre-launch blockers).  
+> **Verdict:** **NOT Production-Ready Yet (Hardened Pre-Alpha)** — pending Node 22 LTS, PostgreSQL, live Jest/E2E/Flutter runs, external SDK wiring, and Advocate/CA review.
+
+---
+
+## 37. Step 32 Update — Production Deployment Hardening & Launch Runbook
+
+> **Date:** 2026-12-26  
+> **Live Deployment Status:** **NOT DEPLOYED PUBLICLY YET** — zero paid resources purchased, zero domains bought, zero live payment activation, zero app store submissions made.  
+> **Real Deployment Bugs Fixed & Hardening Added:**
+> - **`.gitignore`:** Explicitly added `.env.staging`, `.env.production`, `.env.test` (while keeping `!.env*.example`) to prevent accidental secret commits.
+> - **`.env.staging.example`:** Created dedicated staging environment template (separate DB/Redis/S3/JWT/Firebase + Razorpay Test Mode).
+> - **`.env.production.example`:** Added `https://biteroute.in,https://www.biteroute.in` to `CORS_ORIGINS`, kept Razorpay safely on `rzp_test_REPLACE_ME` until KYC + founder approval, and added `TRUST_PROXY`, `LOG_LEVEL`, `SMS_TEMPLATE_ID`, and `SENTRY_DSN`.
+> - **`apps/api/src/main.ts`:** Bound to `0.0.0.0` (required for Docker/cloud health checks), enabled `trust proxy` in staging/production, and suppressed Swagger URL log in production.
+> - **`apps/api/Dockerfile`:** Upgraded to `node:22-alpine`, added `openssl` (Prisma), and **fixed missing per-workspace `node_modules` copies** so pnpm workspace symlinks resolve cleanly at runtime.
+> - **`apps/admin_web/Dockerfile` & `apps/web/Dockerfile`:** Upgraded Admin to `node:22-alpine` with `pnpm` start + `HEALTHCHECK`, and added missing `apps/web/Dockerfile`. Fixed deterministic `public/` copy in both.
+> - **CI/CD (`ci.yml`, `deploy-production.yml`):** Upgraded Node `20` → `22` and added `apps/web` build + Docker smoke check (manual `DEPLOY-PRODUCTION` approval preserved).
+> - **Runbook:** Created `docs/STEP32_PRODUCTION_LAUNCH_RUNBOOK.md` covering all 12 launch modules honestly.  
+> **Test / Docker Build Status:** **NOT EXECUTED HERE** (sandbox terminal returns `Access is denied.`). Pending local Node 22 LTS + Docker/cloud execution.

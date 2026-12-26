@@ -1,4 +1,8 @@
-import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@biteroute/db';
 import { TrackingService } from './tracking.service';
@@ -88,5 +92,21 @@ describe('TrackingService (authorization, anti-spoofing & ETA)', () => {
     prisma.riderLocationLog.deleteMany.mockResolvedValue({ count: 14 });
     const res = await service.purgeExpiredLocationLogs(30);
     expect(res.deletedCount).toBe(14);
+  });
+
+  it('rejects NaN and null-island (0, 0) GPS coordinates', async () => {
+    await expect(
+      service.recordAuthorizedRiderLocation(
+        { id: 'r1', role: UserRole.DELIVERY_PARTNER, email: null, phone: null },
+        { assignmentId: 'a1', latitude: Number.NaN, longitude: 75.89 },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.recordAuthorizedRiderLocation(
+        { id: 'r1', role: UserRole.DELIVERY_PARTNER, email: null, phone: null },
+        { assignmentId: 'a1', latitude: 0, longitude: 0 },
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 });

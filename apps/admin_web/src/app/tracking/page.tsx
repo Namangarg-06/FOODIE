@@ -15,6 +15,8 @@ interface ActiveDeliveryRow {
   approxLat: number | null;
   approxLng: number | null;
   lastLocationAt: string | null;
+  lastLocationAgeMins?: number | null;
+  isGpsStale?: boolean;
   elapsedMins: number;
   isDelayed: boolean;
 }
@@ -80,6 +82,16 @@ export default function LiveTrackingAdminPage() {
                   {r.approxLat !== null && r.approxLng !== null
                     ? `${r.approxLat}, ${r.approxLng}`
                     : "Awaiting GPS"}
+                  {r.lastLocationAgeMins !== null && r.lastLocationAgeMins !== undefined && (
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      Updated {r.lastLocationAgeMins}m ago
+                    </div>
+                  )}
+                  {r.isGpsStale && (
+                    <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      STALE GPS
+                    </span>
+                  )}
                 </td>
                 <td className="p-4">
                   {r.elapsedMins} min{" "}

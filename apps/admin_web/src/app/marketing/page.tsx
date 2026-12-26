@@ -330,12 +330,16 @@ export default function MarketingPage() {
                       {c.status !== "ACTIVE" && (
                         <button
                           onClick={async () => {
-                            await adminFetch(`/growth/campaigns/${c.id}/status`, {
-                              method: "PATCH",
-                              body: JSON.stringify({ status: "ACTIVE", confirmApproval: true }),
-                            });
-                            flash("Campaign approved and activated.");
-                            load();
+                            try {
+                              await adminFetch(`/growth/campaigns/${c.id}/status`, {
+                                method: "PATCH",
+                                body: JSON.stringify({ status: "ACTIVE", confirmApproval: true }),
+                              });
+                              flash("Campaign approved and activated.");
+                              load();
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : "Failed to activate campaign");
+                            }
                           }}
                           className="px-2.5 py-1 border rounded font-semibold"
                         >
@@ -345,11 +349,15 @@ export default function MarketingPage() {
                       {c.status === "ACTIVE" && (
                         <button
                           onClick={async () => {
-                            await adminFetch(`/growth/campaigns/${c.id}/status`, {
-                              method: "PATCH",
-                              body: JSON.stringify({ status: "PAUSED" }),
-                            });
-                            load();
+                            try {
+                              await adminFetch(`/growth/campaigns/${c.id}/status`, {
+                                method: "PATCH",
+                                body: JSON.stringify({ status: "PAUSED" }),
+                              });
+                              load();
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : "Failed to pause campaign");
+                            }
                           }}
                           className="px-2.5 py-1 border rounded font-semibold"
                         >

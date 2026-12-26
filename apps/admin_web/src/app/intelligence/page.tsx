@@ -234,11 +234,15 @@ export default function IntelligencePage() {
                       <StatusBadge value={c.isActive ? "ACTIVE" : "PENDING"} />
                       <button
                         onClick={async () => {
-                          await adminFetch(`/intelligence/cities/${c.id}`, {
-                            method: "PATCH",
-                            body: JSON.stringify({ isActive: !c.isActive }),
-                          });
-                          load();
+                          try {
+                            await adminFetch(`/intelligence/cities/${c.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ isActive: !c.isActive }),
+                            });
+                            load();
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : "Failed to update city status");
+                          }
                         }}
                         className="px-2 py-1 border rounded font-semibold"
                       >

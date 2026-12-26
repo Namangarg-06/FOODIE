@@ -145,9 +145,17 @@ class _OrderListTab extends ConsumerWidget {
                       ),
                       TextButton(
                         onPressed: () async {
-                          await ref.read(orderRepoProvider).reorder(order.id);
-                          await ref.read(cartProvider.notifier).refresh();
-                          if (context.mounted) context.push('/cart');
+                          try {
+                            await ref.read(orderRepoProvider).reorder(order.id);
+                            await ref.read(cartProvider.notifier).refresh();
+                            if (context.mounted) context.push('/cart');
+                          } on ApiException catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(e.message)),
+                              );
+                            }
+                          }
                         },
                         child: const Text('Reorder'),
                       ),
@@ -177,8 +185,20 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
 
+const List<String> _orderTimelineSteps = [
+  'PENDING_PAYMENT',
+  'PLACED',
+  'ACCEPTED',
+  'PREPARING',
+  'READY_FOR_PICKUP',
+  'PICKED_UP',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+];
+
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   OrderModel? _order;
+  Map<String, dynamic>? _trackInfo;
   bool _loading = true;
   String? _error;
 
@@ -195,10 +215,89 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     });
     try {
       _order = await ref.read(orderRepoProvider).getOrder(widget.orderId);
+      try {
+        _trackInfo = await ref.read(orderRepoProvider).trackOrder(widget.orderId);
+      } catch (_) {
+        _trackInfo = null;
+      }
     } catch (e) {
       _error = e.toString();
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _showReviewDialog() async {
+    int restRating = 5;
+    int delRating = 5;
+    final commentCtrl = TextEditingController();
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Rate Your Order'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Restaurant Rating: $restRating / 5'),
+              Slider(
+                value: restRating.toDouble(),
+                min: 1,
+                max: 5,
+                divisions: 4,
+                onChanged: (v) => setDialogState(() => restRating = v.round()),
+              ),
+              Text('Delivery Rating: $delRating / 5'),
+              Slider(
+                value: delRating.toDouble(),
+                min: 1,
+                max: 5,
+                divisions: 4,
+                onChanged: (v) => setDialogState(() => delRating = v.round()),
+              ),
+              TextField(
+                controller: commentCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  hintText: 'Share honest feedback (optional)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await ref.read(orderRepoProvider).submitReview(
+                        orderId: widget.orderId,
+                        restaurantRating: restRating,
+                        deliveryRating: delRating,
+                        comment: commentCtrl.text,
+                      );
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                } on ApiException catch (e) {
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx)
+                        .showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                }
+              },
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (submitted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Thank you! Your review was submitted.')),
+      );
     }
   }
 
@@ -288,20 +387,100 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Delivery Tracking',
-                                style: TextStyle(fontWeight: FontWeight.w800)),
+                            Row(
+                              children: [
+                                const Text(
+                                  'Order Status Timeline',
+                                  style: TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                const Spacer(),
+                                TextButton.icon(
+                                  onPressed: _load,
+                                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                                  label: const Text('Refresh'),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 8),
+                            for (var i = 0; i < _orderTimelineSteps.length; i++)
+                              Builder(builder: (_) {
+                                final step = _orderTimelineSteps[i];
+                                final currentIdx =
+                                    _orderTimelineSteps.indexOf(_order!.status);
+                                final reached = currentIdx >= i;
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 3),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        reached
+                                            ? Icons.check_circle_rounded
+                                            : Icons.radio_button_unchecked_rounded,
+                                        size: 18,
+                                        color: reached
+                                            ? BiteRouteColors.primary
+                                            : BiteRouteColors.lightTextMuted,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        step.replaceAll('_', ' '),
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: step == _order!.status
+                                              ? FontWeight.w800
+                                              : FontWeight.w400,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            if (_order!.deliveryOtp != null &&
+                                _order!.isActive) ...[
+                              const Divider(height: 20),
+                              Text(
+                                'Delivery Verification OTP: ${_order!.deliveryOtp}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: BiteRouteColors.primary,
+                                ),
+                              ),
+                              const Text(
+                                'Share this OTP with your delivery partner ONLY at handover.',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ],
+                            if (_trackInfo?['rider'] != null) ...[
+                              const Divider(height: 20),
+                              Text(
+                                'Rider: ${(_trackInfo!['rider'] as Map)['name'] ?? 'Assigned'}',
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              if ((_trackInfo!['rider'] as Map)['lastLocationAt'] !=
+                                  null)
+                                Text(
+                                  'Last GPS update: ${(_trackInfo!['rider'] as Map)['lastLocationAt']}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: BiteRouteColors.lightTextMuted,
+                                  ),
+                                )
+                              else
+                                const Text(
+                                  'Live GPS awaiting rider update.',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: BiteRouteColors.lightTextMuted,
+                                  ),
+                                ),
+                            ],
+                            const SizedBox(height: 6),
                             const Text(
-                              'Live Google Maps rider tracking will appear here once the Delivery Partner dispatch milestone is connected.',
+                              'Real-time status synced from backend. Embedded Google Maps marker view activates once google_maps_flutter & API keys are configured.',
                               style: TextStyle(
                                 color: BiteRouteColors.lightTextMuted,
-                                fontSize: 13,
+                                fontSize: 11,
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            LinearProgressIndicator(
-                              value: _order!.status == 'DELIVERED' ? 1 : 0.25,
-                              color: BiteRouteColors.primary,
                             ),
                           ],
                         ),
@@ -331,6 +510,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    if (_order!.status == 'DELIVERED')
+                      ElevatedButton.icon(
+                        onPressed: _showReviewDialog,
+                        icon: const Icon(Icons.star_rounded),
+                        label: const Text('Rate & Review Order'),
+                      ),
                     if (_order!.isCancellable)
                       OutlinedButton(
                         onPressed: _cancel,

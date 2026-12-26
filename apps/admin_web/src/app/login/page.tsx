@@ -18,7 +18,7 @@ export default function AdminLoginPage() {
     try {
       const data = await adminFetch<{
         user: { role: string };
-        tokens: { accessToken: string };
+        tokens: { accessToken: string; refreshToken?: string };
       }>("/auth/admin/login", {
         method: "POST",
         body: JSON.stringify({ identifier, password }),
@@ -27,7 +27,7 @@ export default function AdminLoginPage() {
         setError("Admin privileges required.");
         return;
       }
-      setAdminToken(data.tokens.accessToken);
+      setAdminToken(data.tokens.accessToken, data.tokens.refreshToken);
       router.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed.");

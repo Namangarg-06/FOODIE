@@ -235,6 +235,7 @@ class OrderRepository {
   Future<OrderModel> placeOrder({
     required String addressId,
     String? customerNotes,
+    String? idempotencyKey,
   }) async {
     final data = await _api.post(
       '/orders',
@@ -243,9 +244,34 @@ class OrderRepository {
         if (customerNotes != null && customerNotes.isNotEmpty)
           'customerNotes': customerNotes,
       },
-      headers: {'Idempotency-Key': _uuid.v4()},
+      headers: {'Idempotency-Key': idempotencyKey ?? _uuid.v4()},
     ) as Map<String, dynamic>;
     return OrderModel.fromJson(data);
+  }
+
+  Future<Map<String, dynamic>> trackOrder(String id) async {
+    final data = await _api.get('/orders/$id/track') as Map<String, dynamic>;
+    return data;
+  }
+
+  Future<Map<String, dynamic>> selectCodPayment(String orderId) async {
+    final data = await _api.post('/payments/cod', data: {'orderId': orderId})
+        as Map<String, dynamic>;
+    return data;
+  }
+
+  Future<void> submitReview({
+    required String orderId,
+    required int restaurantRating,
+    int? deliveryRating,
+    String? comment,
+  }) async {
+    await _api.post('/reviews', data: {
+      'orderId': orderId,
+      'restaurantRating': restaurantRating,
+      if (deliveryRating != null) 'deliveryRating': deliveryRating,
+      if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+    });
   }
 
   Future<List<OrderModel>> listOrders() async {
@@ -328,6 +354,34 @@ class ProfileRepository {
     return data
         .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    await _api.patch('/notifications/$id/read');
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _api.patch('/notifications/read-all');
+  }
+
+  Future<List<Map<String, dynamic>>> listMyTickets() async {
+    final data = await _api.get('/support/tickets/my') as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> createSupportTicket({
+    required String category,
+    required String subject,
+    required String description,
+    String? orderId,
+  }) async {
+    final data = await _api.post('/support/tickets', data: {
+      'category': category,
+      'subject': subject,
+      'description': description,
+      if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
+    }) as Map<String, dynamic>;
+    return data;
   }
 }
 

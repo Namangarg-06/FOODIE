@@ -4,7 +4,7 @@
  * Clearly labeled synthetic sample data for local development & API testing.
  * NEVER run this script against a production database!
  */
-import { PrismaClient, UserRole, ApprovalStatus, RestaurantType, FoodType, MealSlot, SubscriptionDurationType } from '@prisma/client';
+import { PrismaClient, UserRole, ApprovalStatus, RestaurantType, FoodType, MealSlot, SubscriptionDurationType, VehicleType } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -78,14 +78,14 @@ async function main() {
     await prisma.restaurantBranch.create({
       data: {
         restaurantId: restaurant.id,
-        branchName: 'Central Dev Branch',
-        addressLine: '100 Sample Street',
-        city: 'Bengaluru',
-        state: 'Karnataka',
-        postalCode: '560001',
-        latitude: 12.971599,
-        longitude: 77.594566,
-        deliveryRadiusKm: 6.0,
+        branchName: 'Vijay Nagar Dev Branch',
+        addressLine: 'Scheme 54, AB Road (Sample)',
+        city: 'Indore',
+        state: 'Madhya Pradesh',
+        postalCode: '452010',
+        latitude: 22.7533,
+        longitude: 75.8937,
+        deliveryRadiusKm: 4.5,
         opensAt: '09:00',
         closesAt: '23:00',
         isOpen: true,
@@ -137,13 +137,13 @@ async function main() {
       slug: 'demo-ghar-tiffin',
       description: 'Local development sample mess & tiffin service.',
       isPureVeg: true,
-      addressLine: '200 Sample Lane',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      postalCode: '560001',
-      latitude: 12.975,
-      longitude: 77.598,
-      deliveryRadiusKm: 5.0,
+      addressLine: 'Bhawarkua Main Road (Sample)',
+      city: 'Indore',
+      state: 'Madhya Pradesh',
+      postalCode: '452001',
+      latitude: 22.6926,
+      longitude: 75.8678,
+      deliveryRadiusKm: 3.5,
       approvalStatus: ApprovalStatus.APPROVED,
     },
   });
@@ -174,6 +174,7 @@ async function main() {
           price: 699.0,
           maxSkipMeals: 1,
           skipCutoffMinutes: 180,
+          approvalStatus: ApprovalStatus.APPROVED,
           deliveryDaysOfWeek: [1, 2, 3, 4, 5, 6],
         },
         {
@@ -185,11 +186,80 @@ async function main() {
           price: 2799.0,
           maxSkipMeals: 5,
           skipCutoffMinutes: 180,
+          approvalStatus: ApprovalStatus.APPROVED,
           deliveryDaysOfWeek: [1, 2, 3, 4, 5, 6],
         },
       ],
     });
   }
+
+  // 5. Sample Customer + Profile + Saved Address + Cart (dev only)
+  const customerUser = await prisma.user.upsert({
+    where: { email: 'customer@biteroute.local' },
+    update: {},
+    create: {
+      fullName: 'Dev Sample Customer',
+      email: 'customer@biteroute.local',
+      phone: '+919999900001',
+      passwordHash: devPasswordHash,
+      role: UserRole.CUSTOMER,
+      isVerified: true,
+    },
+  });
+  await prisma.customerProfile.upsert({
+    where: { userId: customerUser.id },
+    update: {},
+    create: { userId: customerUser.id, dietPreference: FoodType.VEG },
+  });
+  await prisma.cart.upsert({
+    where: { userId: customerUser.id },
+    update: {},
+    create: { userId: customerUser.id },
+  });
+  const existingAddress = await prisma.address.findFirst({
+    where: { userId: customerUser.id, label: 'Home' },
+  });
+  if (!existingAddress) {
+    await prisma.address.create({
+      data: {
+        userId: customerUser.id,
+        label: 'Home',
+        addressLine1: '12 Sample Residency, Vijay Nagar',
+        city: 'Indore',
+        state: 'Madhya Pradesh',
+        postalCode: '452010',
+        latitude: 22.752,
+        longitude: 75.895,
+        isDefault: true,
+      },
+    });
+  }
+
+  // 6. Sample Delivery Partner (dev only)
+  const riderUser = await prisma.user.upsert({
+    where: { email: 'rider@biteroute.local' },
+    update: {},
+    create: {
+      fullName: 'Dev Sample Rider',
+      email: 'rider@biteroute.local',
+      phone: '+919999900002',
+      passwordHash: devPasswordHash,
+      role: UserRole.DELIVERY_PARTNER,
+      isVerified: true,
+    },
+  });
+  await prisma.deliveryPartner.upsert({
+    where: { userId: riderUser.id },
+    update: {},
+    create: {
+      userId: riderUser.id,
+      vehicleType: VehicleType.SCOOTER,
+      vehicleNumber: 'MP09DEV001',
+      approvalStatus: ApprovalStatus.APPROVED,
+      locationConsentGranted: true,
+      isOnline: false,
+    },
+  });
 
   console.log('Seed complete. Dev admin:', admin.email);
 }

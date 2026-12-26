@@ -20,8 +20,9 @@ describe('PaymentsService (Razorpay HMAC, webhooks & COD)', () => {
   beforeEach(() => {
     prisma = {
       payment: { findFirst: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
-      order: { findFirst: jest.fn(), update: jest.fn() },
+      order: { findFirst: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
       orderEvent: { create: jest.fn() },
+      refund: { aggregate: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
       webhookEvent: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
       platformSetting: { findUnique: jest.fn() },
       $transaction: jest.fn((cb: any) => cb(prisma)),
@@ -72,6 +73,7 @@ describe('PaymentsService (Razorpay HMAC, webhooks & COD)', () => {
       order: { id: 'ord-1', status: OrderStatus.PENDING_PAYMENT, orderNumber: 'BR-1', restaurant: null },
     });
     prisma.payment.update.mockResolvedValue({ id: 'pay-1', status: PaymentStatus.CAPTURED });
+    prisma.order.findUnique.mockResolvedValue({ id: 'ord-1', status: OrderStatus.PENDING_PAYMENT });
     prisma.order.update.mockResolvedValue({ id: 'ord-1', status: OrderStatus.PLACED });
 
     const first = await service.verifyRazorpayPayment('u1', {
@@ -121,5 +123,22 @@ describe('PaymentsService (Razorpay HMAC, webhooks & COD)', () => {
     await expect(service.selectCodPayment('u1', 'ord-1')).rejects.toThrow(
       UnprocessableEntityException,
     );
+  });
+
+  it('blocks partial refund exceeding remaining refundable balance', async () => {
+    prisma.payment.findUnique.mockResolvedValue({
+      id: 'pay-1',
+      status: PaymentStatus.CAPTURED,
+      providerPaymentId: 'pay_rzp_1',
+      amount: 500,
+    });
+    prisma.refund.aggregate.mockResolvedValue({ _sum: { amount: 300 } });
+
+    await expect(
+      service.initiateRefund('admin-1', 'pay-1', {
+        amount: 250,
+        reason: 'Over-refund test',
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 });

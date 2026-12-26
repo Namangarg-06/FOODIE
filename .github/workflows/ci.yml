@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - name: Install workspace dependencies
@@ -41,6 +41,9 @@ jobs:
         run: |
           pnpm --filter @biteroute/admin-web typecheck
           pnpm --filter @biteroute/admin-web build
+
+      - name: Build Public Website
+        run: pnpm --filter @biteroute/web build
 
   flutter-checks:
     name: Flutter Analyze & Tests (${{ matrix.app }})

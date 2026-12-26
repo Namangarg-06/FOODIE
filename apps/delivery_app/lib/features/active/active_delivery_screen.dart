@@ -28,10 +28,26 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
   }
 
   Future<void> _openGoogleMaps(double lat, double lng) async {
+    if (lat == 0 && lng == 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Valid GPS coordinates are not available for this address.'),
+          ),
+        );
+      }
+      return;
+    }
     final uri = Uri.parse(
       'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving',
     );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final launched =
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open Google Maps on this device.')),
+      );
+    }
   }
 
   Future<void> _sendLocationPing(String assignmentId) async {

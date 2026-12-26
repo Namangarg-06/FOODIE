@@ -1,11 +1,76 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/rider_providers.dart';
 
 class RiderProfileScreen extends ConsumerWidget {
   const RiderProfileScreen({super.key});
+
+  Future<void> _changePassword(BuildContext context, WidgetRef ref) async {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: currentCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Current Password'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: newCtrl,
+              obscureText: true,
+              decoration:
+                  const InputDecoration(labelText: 'New Password (min 8 chars)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (newCtrl.text.length < 8) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(
+                      content: Text('Password must be at least 8 characters.')),
+                );
+                return;
+              }
+              try {
+                await ref.read(riderApiProvider).post(
+                  '/users/change-password',
+                  data: {
+                    'currentPassword': currentCtrl.text,
+                    'newPassword': newCtrl.text,
+                  },
+                );
+                if (ctx.mounted) {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Password updated securely.')),
+                  );
+                }
+              } on RiderApiException catch (e) {
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx)
+                      .showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              }
+            },
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,13 +114,42 @@ class RiderProfileScreen extends ConsumerWidget {
                       title: const Text('Location Sharing Consent'),
                       value: (p['locationConsentGranted'] ?? false) as bool,
                       onChanged: (v) async {
-                        await ref.read(riderApiProvider).patch(
-                          '/delivery/location-consent',
-                          data: {'locationConsentGranted': v},
-                        );
-                        ref.invalidate(riderProfileProvider);
-                        ref.invalidate(riderDashboardProvider);
+                        try {
+                          await ref.read(riderApiProvider).patch(
+                            '/delivery/location-consent',
+                            data: {'locationConsentGranted': v},
+                          );
+                          ref.invalidate(riderProfileProvider);
+                          ref.invalidate(riderDashboardProvider);
+                        } on RiderApiException catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.message)),
+                            );
+                          }
+                        }
                       },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.notifications_outlined),
+                      title: const Text('Notifications'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/notifications'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.support_agent_outlined),
+                      title: const Text('Help & Support'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/support'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.lock_outline_rounded),
+                      title: const Text('Change Password'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _changePassword(context, ref),
                     ),
                     const Divider(height: 1),
                     SwitchListTile(

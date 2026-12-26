@@ -36,11 +36,11 @@ if not exist ".env" if exist ".env.example" copy ".env.example" ".env" >nul
 rem Verify REAL dependencies exist (not just an empty/partial node_modules folder)
 if not exist "apps\web\node_modules\next" (
     echo [1/2] Dependencies incomplete - finishing pnpm install on D: drive...
-    call "%PNPM_CMD%" install --store-dir "D:\BiteRouteCache\pnpm-store" --prefer-offline --child-concurrency 1
+    call "%PNPM_CMD%" install --store-dir "D:\BiteRouteCache\pnpm-store" --prefer-offline --child-concurrency 1 --ignore-scripts
     if errorlevel 1 (
-        echo [RETRY] Windows locked a file briefly - retrying once...
-        timeout /t 3 /nobreak >nul
-        call "%PNPM_CMD%" install --store-dir "D:\BiteRouteCache\pnpm-store" --prefer-offline --child-concurrency 1
+        echo [RETRY] Retrying once...
+        timeout /t 2 /nobreak >nul
+        call "%PNPM_CMD%" install --store-dir "D:\BiteRouteCache\pnpm-store" --prefer-offline --child-concurrency 1 --ignore-scripts
     )
     if errorlevel 1 (
         echo.
@@ -64,16 +64,16 @@ if exist "packages\db\node_modules\.bin\prisma.cmd" (
 where docker >nul 2>nul
 if errorlevel 1 (
     echo [NOTE] Docker is NOT installed yet.
-    echo        Website (3001) and Admin UI (3000) can still run right now!
-    echo        For Backend API + Database, install Docker Desktop OR use a cloud PostgreSQL URL in .env.
+    echo        Website port 3001 and Admin UI port 3000 can still run right now!
+    echo        For Backend API and Database, install Docker Desktop OR use a cloud PostgreSQL URL in .env.
 ) else (
     docker compose -f "infra/docker-compose.yml" up -d
 )
 
 echo.
-echo [READY] Starting BiteRoute Website right here (direct Node, no pnpm spawn)...
+echo [READY] Starting BiteRoute Website right here on port 3001...
 echo Open in browser: http://localhost:3001
-echo (Wait for "Ready in ..." message, then refresh browser. Press Ctrl+C to stop.)
+echo Wait for "Ready in ..." message, then refresh browser. Press Ctrl+C to stop.
 echo.
 if exist "apps\web\node_modules\next\dist\bin\next" (
     pushd "apps\web"

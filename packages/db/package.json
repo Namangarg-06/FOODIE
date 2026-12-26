@@ -18,6 +18,7 @@
     "migrate:status": "prisma migrate status",
     "seed": "tsx prisma/seed.ts",
     "create-admin": "tsx prisma/create-admin.ts",
+    "verify-crud": "tsx prisma/verify-crud.ts",
     "studio": "prisma studio",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf dist"

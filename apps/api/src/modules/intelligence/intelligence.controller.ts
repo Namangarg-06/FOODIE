@@ -85,8 +85,11 @@ export class IntelligenceController {
   @ApiBearerAuth()
   @Roles(UserRole.ADMIN, UserRole.RESTAURANT_PARTNER)
   @Get('restaurants/:restaurantId/insights')
-  getRestaurantInsights(@Param('restaurantId') restaurantId: string) {
-    return this.intelligenceService.getRestaurantInsights(restaurantId);
+  getRestaurantInsights(
+    @CurrentUser() user: AuthUser,
+    @Param('restaurantId') restaurantId: string,
+  ) {
+    return this.intelligenceService.getRestaurantInsights(restaurantId, user);
   }
 
   @ApiBearerAuth()
