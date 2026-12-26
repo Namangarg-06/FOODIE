@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BiteRouteLogo } from "@/components/BiteRouteLogo";
+import { SplashScreen } from "@/components/SplashScreen";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,10 +22,10 @@ export const metadata: Metadata = {
 };
 
 const NAV = [
-  { href: "/", label: "Order Food" },
+  { href: "/", label: "Customer" },
+  { href: "/partner", label: "Restaurant Partner" },
+  { href: "/rider", label: "Delivery Rider" },
   { href: "/subscriptions", label: "Tiffins" },
-  { href: "/how-it-works", label: "How It Works" },
-  { href: "/restaurants", label: "Partner With Us" },
   { href: "/contact", label: "Support" },
 ];
 
@@ -36,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col bg-[#F5F5F6] text-zinc-900">
+        <SplashScreen />
         <header className="border-b border-zinc-200 bg-white/95 backdrop-blur sticky top-0 z-20">
           <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
             <Link href="/" className="hover:opacity-90 transition">
@@ -53,11 +55,19 @@ export default function RootLayout({
               ))}
             </nav>
             <div className="flex items-center gap-2 shrink-0">
+              <a
+                href="http://localhost:3000"
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-xl border border-zinc-300 bg-zinc-50 text-zinc-800 text-xs font-semibold hover:bg-zinc-200 transition"
+              >
+                Admin
+              </a>
               <Link
-                href="/explore"
+                href="/"
                 className="px-3.5 py-2 rounded-xl bg-zinc-800 text-white text-xs font-semibold hover:bg-zinc-950 transition"
               >
-                Explore Food
+                Order Food
               </Link>
             </div>
           </div>
