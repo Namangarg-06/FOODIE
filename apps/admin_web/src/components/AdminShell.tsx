@@ -88,7 +88,7 @@ export function AdminShell({
 
   return (
     <div className="min-h-screen flex">
-      <aside className="hidden md:flex w-64 flex-col bg-[#18181B] text-zinc-200 shrink-0">
+      <aside className="hidden md:flex w-64 flex-col bg-gradient-to-b from-[#0F172A] via-[#1E293B] to-[#1E3A5F] text-slate-200 shrink-0">
         <div className="p-5 border-b border-white/10 flex items-center gap-2.5">
           <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">
             <rect width="48" height="48" rx="12" fill="#3F3F46" />
@@ -142,7 +142,7 @@ export function AdminShell({
             className="fixed inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] flex flex-col bg-[#18181B] text-zinc-200 h-full z-10">
+          <aside className="relative w-64 max-w-[80vw] flex flex-col bg-gradient-to-b from-[#0F172A] via-[#1E293B] to-[#1E3A5F] text-slate-200 h-full z-10">
             <div className="p-4 border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <svg width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">

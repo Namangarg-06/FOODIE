@@ -1,29 +1,29 @@
 import 'package:flutter/material.dart';
 
-/// Original BiteRoute visual identity (Unified Grey Theme):
-/// - Primary: Charcoal Slate Grey (#374151) — clean, modern, premium
-/// - Accent:  Cool Graphite Grey (#6B7280) — balanced subtle highlights
-/// - Neutral: Crisp White, Soft Grey Canvas & Deep Zinc Dark Mode
+/// Original BiteRoute visual identity (Grey + Steel Blue Theme):
+/// - Primary: Deep Steel Slate Blue (#1E3A5F) — crisp, trustworthy, modern
+/// - Accent:  Cool Slate Grey (#64748B) — subtle balanced highlights
+/// - Neutral: Soft Grey-Blue Canvas (#EDF2F7) & Deep Slate-Blue Dark Mode
 class BiteRouteColors {
   BiteRouteColors._();
 
-  static const Color primary = Color(0xFF374151);
-  static const Color primaryDark = Color(0xFF1F2937);
-  static const Color primarySoft = Color(0xFFF3F4F6);
-  static const Color accent = Color(0xFF6B7280);
-  static const Color accentSoft = Color(0xFFE5E7EB);
+  static const Color primary = Color(0xFF1E3A5F);
+  static const Color primaryDark = Color(0xFF0F172A);
+  static const Color primarySoft = Color(0xFFE2EBF5);
+  static const Color accent = Color(0xFF64748B);
+  static const Color accentSoft = Color(0xFFE2E8F0);
 
-  static const Color lightBg = Color(0xFFFFFFFF);
-  static const Color lightSurface = Color(0xFFF4F4F5);
-  static const Color lightBorder = Color(0xFFE4E4E7);
-  static const Color lightText = Color(0xFF18181B);
-  static const Color lightTextMuted = Color(0xFF71717A);
+  static const Color lightBg = Color(0xFFEDF2F7);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightBorder = Color(0xFFCBD5E1);
+  static const Color lightText = Color(0xFF0F172A);
+  static const Color lightTextMuted = Color(0xFF475569);
 
-  static const Color darkBg = Color(0xFF111113);
-  static const Color darkSurface = Color(0xFF1C1C1F);
-  static const Color darkBorder = Color(0xFF2E2E33);
-  static const Color darkText = Color(0xFFF4F4F5);
-  static const Color darkTextMuted = Color(0xFFA1A1AA);
+  static const Color darkBg = Color(0xFF0F172A);
+  static const Color darkSurface = Color(0xFF1E293B);
+  static const Color darkBorder = Color(0xFF334155);
+  static const Color darkText = Color(0xFFF1F5F9);
+  static const Color darkTextMuted = Color(0xFF94A3B8);
 
   static const Color vegGreen = Color(0xFF1E8E3E);
   static const Color nonVegRed = Color(0xFFC62828);

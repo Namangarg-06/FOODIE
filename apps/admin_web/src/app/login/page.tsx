@@ -37,7 +37,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#18181B] p-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#1E3A5F] p-6">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-zinc-200">
         <div className="flex items-center gap-3 mb-6">
           <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">

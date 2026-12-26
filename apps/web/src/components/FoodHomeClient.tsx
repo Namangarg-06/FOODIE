@@ -101,6 +101,20 @@ function FoodHomeInner() {
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [showCart, setShowCart] = useState<boolean>(false);
 
+  const [customerName, setCustomerName] = useState<string>("");
+  const [deliveryAddress, setDeliveryAddress] = useState<string>("");
+  const [payMethod, setPayMethod] = useState<"COD" | "ONLINE_DEMO">("COD");
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [activeOrder, setActiveOrder] = useState<{
+    id: string;
+    restaurant: string;
+    total: number;
+    address: string;
+    payMethod: "COD" | "ONLINE_DEMO";
+    step: number;
+    otp: string;
+  } | null>(null);
+
   const [dataSource, setDataSource] = useState<"LOADING" | "LIVE" | "PREVIEW">("LOADING");
   const [liveListings, setLiveListings] = useState<DemoListing[]>([]);
   const [sourceNote, setSourceNote] = useState<string>("");
@@ -273,6 +287,36 @@ function FoodHomeInner() {
   const tax = Math.round(subtotal * 0.05 * 100) / 100;
   const total = Math.round((subtotal + deliveryFee + platformFee + tax) * 100) / 100;
   const itemCount = cart.reduce((sum, c) => sum + c.qty, 0);
+
+  const ORDER_STEPS = [
+    "Order Placed",
+    "Restaurant Accepted",
+    "Preparing Food",
+    "Rider Assigned",
+    "Picked Up",
+    "Delivered",
+  ];
+
+  const handlePlacePreviewOrder = () => {
+    setCheckoutError(null);
+    if (!customerName.trim() || !deliveryAddress.trim()) {
+      setCheckoutError("Please enter your name and delivery address to preview checkout.");
+      return;
+    }
+    if (cart.length === 0) return;
+    const orderId = `BR-DEMO-${Math.floor(1000 + Math.random() * 9000)}`;
+    const otp = String(Math.floor(1000 + Math.random() * 9000));
+    setActiveOrder({
+      id: orderId,
+      restaurant: cart[0].listingName,
+      total,
+      address: deliveryAddress.trim(),
+      payMethod,
+      step: 0,
+      otp,
+    });
+    setCart([]);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-5 pt-4 pb-32 space-y-6">
@@ -780,50 +824,125 @@ function FoodHomeInner() {
       {/* Cart Drawer / Modal */}
       {showCart && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full max-h-[88vh] overflow-y-auto p-6 space-y-4">
             <div className="flex justify-between items-center">
-              <h2 className="text-lg font-extrabold text-zinc-900">
-                {dataSource === "LIVE" ? "Your Cart" : "Your Preview Cart"}
+              <h2 className="text-lg font-extrabold text-slate-900">
+                {activeOrder
+                  ? `Order #${activeOrder.id}`
+                  : dataSource === "LIVE"
+                    ? "Your Cart"
+                    : "Checkout & Order"}
               </h2>
               <button
                 onClick={() => setShowCart(false)}
-                className="px-2.5 py-1 border border-zinc-300 rounded-lg text-xs text-zinc-700"
+                className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs text-slate-700"
               >
                 Close ✕
               </button>
             </div>
-            {cart.length === 0 ? (
-              <p className="text-sm text-zinc-500">
+
+            {activeOrder ? (
+              <div className="space-y-4">
+                <div className="bg-slate-100 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-1 text-slate-700">
+                  <div className="font-bold text-slate-900">
+                    {activeOrder.restaurant} • ₹{activeOrder.total}
+                  </div>
+                  <div>Delivering to: {activeOrder.address}</div>
+                  <div>
+                    Payment:{" "}
+                    <strong>
+                      {activeOrder.payMethod === "COD"
+                        ? "Cash on Delivery (Preview)"
+                        : "Razorpay Test Flow (No Real Charge)"}
+                    </strong>
+                  </div>
+                  <div className="pt-1 text-slate-900 font-bold">
+                    Handover OTP: <span className="font-mono bg-white border border-slate-300 px-2 py-0.5 rounded">{activeOrder.otp}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {ORDER_STEPS.map((label, idx) => (
+                    <div key={label} className="flex items-center gap-2.5 text-xs">
+                      <span
+                        className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                          idx <= activeOrder.step
+                            ? "bg-slate-900 text-white"
+                            : "bg-slate-200 text-slate-500"
+                        }`}
+                      >
+                        {idx <= activeOrder.step ? "✓" : idx + 1}
+                      </span>
+                      <span
+                        className={
+                          idx <= activeOrder.step
+                            ? "font-bold text-slate-900"
+                            : "text-slate-400"
+                        }
+                      >
+                        {label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  {activeOrder.step < ORDER_STEPS.length - 1 ? (
+                    <button
+                      onClick={() =>
+                        setActiveOrder((prev) =>
+                          prev ? { ...prev, step: prev.step + 1 } : null,
+                        )
+                      }
+                      className="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-950"
+                    >
+                      Advance Preview Status →
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setActiveOrder(null)}
+                      className="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-950"
+                    >
+                      Start New Order
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-slate-500">
+                  Interactive UI preview only — no real order or payment was sent. Connect Backend API (`4000`), PostgreSQL &amp; Razorpay Test Mode for live orders.
+                </p>
+              </div>
+            ) : cart.length === 0 ? (
+              <p className="text-sm text-slate-500">
                 Your cart is empty. Add items from any cafe, restaurant, or mess.
               </p>
             ) : (
               <>
-                <div className="text-xs text-zinc-500">
-                  From: <strong className="text-zinc-900">{cart[0].listingName}</strong>
+                <div className="text-xs text-slate-500">
+                  From: <strong className="text-slate-900">{cart[0].listingName}</strong>
                 </div>
-                <div className="space-y-2 max-h-56 overflow-y-auto">
+                <div className="space-y-2 max-h-44 overflow-y-auto">
                   {cart.map((c) => (
                     <div
                       key={c.item.id}
-                      className="flex justify-between items-center text-sm border-b border-zinc-100 pb-2"
+                      className="flex justify-between items-center text-sm border-b border-slate-100 pb-2"
                     >
                       <div>
-                        <div className="font-medium text-zinc-900">{c.item.name}</div>
-                        <div className="text-xs text-zinc-500">
+                        <div className="font-medium text-slate-900">{c.item.name}</div>
+                        <div className="text-xs text-slate-500">
                           ₹{c.item.price} × {c.qty}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => updateQty(c.item.id, -1)}
-                          className="w-6 h-6 border border-zinc-300 rounded font-bold"
+                          className="w-6 h-6 border border-slate-300 rounded font-bold"
                         >
                           -
                         </button>
                         <span className="text-xs font-bold">{c.qty}</span>
                         <button
                           onClick={() => updateQty(c.item.id, 1)}
-                          className="w-6 h-6 border border-zinc-300 rounded font-bold"
+                          className="w-6 h-6 border border-slate-300 rounded font-bold"
                         >
                           +
                         </button>
@@ -831,7 +950,52 @@ function FoodHomeInner() {
                     </div>
                   ))}
                 </div>
-                <div className="text-xs space-y-1 pt-2 border-t border-zinc-200 text-zinc-700">
+
+                {/* Delivery Details */}
+                <div className="space-y-2 pt-2 border-t border-slate-200">
+                  <input
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50"
+                  />
+                  <input
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    placeholder="Delivery address (e.g. Scheme 54, Vijay Nagar)"
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-slate-50"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setPayMethod("COD")}
+                      className={`py-2 rounded-xl text-[11px] font-bold border ${
+                        payMethod === "COD"
+                          ? "bg-slate-800 text-white border-slate-800"
+                          : "bg-slate-50 text-slate-700 border-slate-300"
+                      }`}
+                    >
+                      Cash on Delivery
+                    </button>
+                    <button
+                      onClick={() => setPayMethod("ONLINE_DEMO")}
+                      className={`py-2 rounded-xl text-[11px] font-bold border ${
+                        payMethod === "ONLINE_DEMO"
+                          ? "bg-slate-800 text-white border-slate-800"
+                          : "bg-slate-50 text-slate-700 border-slate-300"
+                      }`}
+                    >
+                      UPI / Card (Preview)
+                    </button>
+                  </div>
+                </div>
+
+                {checkoutError && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-2.5 text-[11px]">
+                    {checkoutError}
+                  </div>
+                )}
+
+                <div className="text-xs space-y-1 pt-2 border-t border-slate-200 text-slate-700">
                   <div className="flex justify-between">
                     <span>Item Subtotal</span>
                     <span>₹{subtotal}</span>
@@ -848,14 +1012,21 @@ function FoodHomeInner() {
                     <span>GST 5% (illustrative Sec 9(5))</span>
                     <span>₹{tax}</span>
                   </div>
-                  <div className="flex justify-between font-bold text-sm text-zinc-900 pt-2 border-t border-zinc-200">
+                  <div className="flex justify-between font-bold text-sm text-slate-900 pt-2 border-t border-slate-200">
                     <span>Total Payable</span>
                     <span>₹{total}</span>
                   </div>
                 </div>
-                <div className="bg-zinc-100 border border-zinc-200 text-zinc-700 rounded-xl p-3 text-[11px]">
-                  To complete real checkout &amp; Razorpay Test Mode payment, sign in via the BiteRoute Customer App connected to Backend API (`4000`).
-                </div>
+
+                <button
+                  onClick={handlePlacePreviewOrder}
+                  className="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition"
+                >
+                  Place Preview Order • ₹{total}
+                </button>
+                <p className="text-[10px] text-slate-500 text-center">
+                  Preview mode — no real money charged. Connect API (`4000`) + Razorpay Test Mode for live payments.
+                </p>
               </>
             )}
           </div>

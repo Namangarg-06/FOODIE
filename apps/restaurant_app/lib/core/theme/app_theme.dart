@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 class PartnerColors {
   PartnerColors._();
 
-  static const Color primary = Color(0xFF374151);
-  static const Color primarySoft = Color(0xFFF3F4F6);
-  static const Color accent = Color(0xFF6B7280);
-  static const Color accentSoft = Color(0xFFE5E7EB);
-  static const Color bg = Color(0xFFF4F4F5);
+  static const Color primary = Color(0xFF1E3A5F);
+  static const Color primarySoft = Color(0xFFE2EBF5);
+  static const Color accent = Color(0xFF64748B);
+  static const Color accentSoft = Color(0xFFE2E8F0);
+  static const Color bg = Color(0xFFEDF2F7);
   static const Color card = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFE4E4E7);
-  static const Color text = Color(0xFF18181B);
-  static const Color muted = Color(0xFF71717A);
+  static const Color border = Color(0xFFCBD5E1);
+  static const Color text = Color(0xFF0F172A);
+  static const Color muted = Color(0xFF475569);
   static const Color danger = Color(0xFFD93025);
   static const Color success = Color(0xFF1E8E3E);
   static const Color warning = Color(0xFFEF8C00);

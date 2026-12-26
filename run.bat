@@ -73,6 +73,7 @@ echo [READY] Starting main web server on port 3001 right here.
 echo Once you see "Ready in ...", refresh any tab that loaded early. Ctrl+C to stop.
 echo.
 if exist "apps\web\node_modules\next\dist\bin\next" (
+    if exist "apps\web\.next" rmdir /s /q "apps\web\.next"
     pushd "apps\web"
     node "node_modules\next\dist\bin\next" dev -p 3001
     popd

@@ -36,9 +36,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#F5F5F6] text-zinc-900">
+      <body className="min-h-screen flex flex-col text-slate-900">
         <SplashScreen />
-        <header className="border-b border-zinc-200 bg-white/95 backdrop-blur sticky top-0 z-20">
+        <header className="border-b border-slate-200/90 bg-white/90 backdrop-blur sticky top-0 z-20">
           <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
             <Link href="/" className="hover:opacity-90 transition">
               <BiteRouteLogo size={36} subtitle="Order • Enjoy • Repeat" />
@@ -86,7 +86,7 @@ export default function RootLayout({
 
         <main className="flex-1">{children}</main>
 
-        <footer className="bg-[#18181B] text-zinc-300 text-sm py-10 px-5 mt-12 border-t border-zinc-800">
+        <footer className="bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#1E3A5F] text-slate-300 text-sm py-10 px-5 mt-12 border-t border-slate-700/60">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-6">
             <div>
               <BiteRouteLogo
