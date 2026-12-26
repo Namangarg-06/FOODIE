@@ -9,7 +9,7 @@ const { spawn } = require("child_process");
 const path = require("path");
 
 const rootDir = __dirname;
-const batPath = path.join(rootDir, "run.bat");
+const batPath = path.join(rootDir, "run_all_browser.bat");
 
 const cleanEnv = { ...process.env };
 delete cleanEnv.NODE_OPTIONS;
@@ -17,7 +17,7 @@ delete cleanEnv.VSCODE_INSPECTOR_OPTIONS;
 cleanEnv.TEMP = "D:\\BiteRouteCache\\tmp";
 cleanEnv.TMP = "D:\\BiteRouteCache\\tmp";
 
-console.log("Starting BiteRoute (API + Admin + Website) via D: drive cache...");
+console.log("Starting BiteRoute (Website + Admin + API) & opening browser...");
 
 let child;
 try {
@@ -50,7 +50,7 @@ function handleSpawnError(err) {
     console.error("  Your PC blocked node.exe from spawning child processes (spawn EPERM).");
     console.error("  Common causes: Node.js v24 + Windows Security / low C: drive disk space.");
     console.error("\nFASTEST FIX (NO Node spawn needed):");
-    console.error("  1. Run directly in this terminal:  run.bat");
+    console.error("  1. Run directly in this terminal:  run_all_browser.bat");
     console.error("  2. Free at least 5-10 GB on C: drive.");
     console.error("  3. If pnpm also gives spawn EPERM, install Node.js 22 LTS from https://nodejs.org");
     console.error("     and check Windows Security > Virus & threat protection > Protection history.");

@@ -72,9 +72,10 @@ if errorlevel 1 (
 
 echo.
 echo [READY] Starting BiteRoute Website right here on port 3001...
-echo Open in browser: http://localhost:3001
-echo Wait for "Ready in ..." message, then refresh browser. Press Ctrl+C to stop.
+echo Opening in browser automatically in 5 seconds: http://localhost:3001
+echo Wait for "Ready in ..." message if browser loads early, then refresh. Press Ctrl+C to stop.
 echo.
+start "" /b cmd /c "timeout /t 5 /nobreak >nul & start http://localhost:3001"
 if exist "apps\web\node_modules\next\dist\bin\next" (
     pushd "apps\web"
     node "node_modules\next\dist\bin\next" dev -p 3001

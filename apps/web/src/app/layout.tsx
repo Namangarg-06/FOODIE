@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 };
 
 const NAV = [
-  { href: "/explore", label: "Explore Food & Mess" },
-  { href: "/subscriptions", label: "Meal Subscriptions" },
+  { href: "/", label: "Order Food" },
+  { href: "/subscriptions", label: "Tiffins" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/restaurants", label: "Partner With Us" },
   { href: "/contact", label: "Support" },
