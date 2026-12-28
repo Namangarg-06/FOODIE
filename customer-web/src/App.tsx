@@ -716,47 +716,64 @@ export default function App() {
             Hot Food. Great Tables. Daily Meals. <br className="hidden sm:block" /> All in One Place.
           </h1>
 
-          {/* Editable Delivery Location (High-contrast & Full Width) + Search */}
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-[310px_1fr] gap-3">
-            <div className="bg-white rounded-2xl px-4 h-14 flex items-center gap-2.5 shadow-lg border-2 border-zinc-900/10">
-              <button onClick={detectGpsLocation} title="Detect GPS location" className="text-lg shrink-0">📍</button>
-              <input
-                list="india-locations"
-                value={locationInput}
-                onChange={(e) => handleLocationChange(e.target.value)}
-                placeholder="Enter your delivery location"
-                aria-label="Enter your delivery location"
-                className="w-full min-w-0 bg-transparent text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold"
-              />
-              <datalist id="india-locations">
-                {locationOptions.map((opt) => (
-                  <option key={opt} value={opt} />
-                ))}
-              </datalist>
-            </div>
-            <div className="bg-white rounded-2xl px-4 h-14 flex items-center gap-2 shadow-lg border-2 border-zinc-900/10">
-              <span className="text-zinc-600">🔍</span>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search for restaurant, mess, item or more"
-                aria-label="Search for restaurant, mess, item or more"
-                className="w-full min-w-0 bg-transparent text-sm font-semibold text-[#18181B] focus:outline-none placeholder:text-zinc-500"
-              />
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  onClick={() => setDietFilter((v) => (v === "VEG" ? "ALL" : "VEG"))}
-                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black border whitespace-nowrap ${dietFilter === "VEG" ? "bg-emerald-600 text-white border-emerald-600" : "bg-zinc-100 border-zinc-300 text-emerald-700"}`}
-                >
-                  ● VEG
-                </button>
-                <button
-                  onClick={() => setDietFilter((v) => (v === "NON_VEG" ? "ALL" : "NON_VEG"))}
-                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black border whitespace-nowrap ${dietFilter === "NON_VEG" ? "bg-rose-600 text-white border-rose-600" : "bg-zinc-100 border-zinc-300 text-rose-700"}`}
-                >
-                  ▲ NON-VEG
-                </button>
+          {/* Editable Delivery Location + Search (Always side-by-side on ONE row on phones & desktop) */}
+          <div className="max-w-3xl mx-auto space-y-2">
+            <div className="grid grid-cols-[40%_1fr] sm:grid-cols-[310px_1fr] gap-2 sm:gap-3">
+              <div className="bg-white rounded-2xl px-2.5 sm:px-4 h-12 sm:h-14 flex items-center gap-1.5 sm:gap-2.5 shadow-lg border-2 border-zinc-900/10 min-w-0">
+                <button onClick={detectGpsLocation} title="Detect GPS location" className="text-base sm:text-lg shrink-0">📍</button>
+                <input
+                  list="india-locations"
+                  value={locationInput}
+                  onChange={(e) => handleLocationChange(e.target.value)}
+                  placeholder="Enter your delivery location"
+                  aria-label="Enter your delivery location"
+                  className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold truncate"
+                />
+                <datalist id="india-locations">
+                  {locationOptions.map((opt) => (
+                    <option key={opt} value={opt} />
+                  ))}
+                </datalist>
               </div>
+              <div className="bg-white rounded-2xl px-2.5 sm:px-4 h-12 sm:h-14 flex items-center gap-1.5 sm:gap-2 shadow-lg border-2 border-zinc-900/10 min-w-0">
+                <span className="text-zinc-600 text-sm sm:text-base shrink-0">🔍</span>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search for restaurant, mess, item or more"
+                  aria-label="Search for restaurant, mess, item or more"
+                  className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-[#18181B] focus:outline-none placeholder:text-zinc-500 truncate"
+                />
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => setDietFilter((v) => (v === "VEG" ? "ALL" : "VEG"))}
+                    className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black border whitespace-nowrap ${dietFilter === "VEG" ? "bg-emerald-600 text-white border-emerald-600" : "bg-zinc-100 border-zinc-300 text-emerald-700"}`}
+                  >
+                    ● VEG
+                  </button>
+                  <button
+                    onClick={() => setDietFilter((v) => (v === "NON_VEG" ? "ALL" : "NON_VEG"))}
+                    className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black border whitespace-nowrap ${dietFilter === "NON_VEG" ? "bg-rose-600 text-white border-rose-600" : "bg-zinc-100 border-zinc-300 text-rose-700"}`}
+                  >
+                    ▲ NON-VEG
+                  </button>
+                </div>
+              </div>
+            </div>
+            {/* Compact Veg / Non-Veg pills on mobile only so Location + Search have full breathing room */}
+            <div className="flex sm:hidden items-center justify-center gap-2">
+              <button
+                onClick={() => setDietFilter((v) => (v === "VEG" ? "ALL" : "VEG"))}
+                className={`px-3 py-1 rounded-full text-[10px] font-black border whitespace-nowrap ${dietFilter === "VEG" ? "bg-emerald-600 text-white border-emerald-600" : "bg-white border-zinc-300 text-emerald-700 shadow-sm"}`}
+              >
+                ● VEG
+              </button>
+              <button
+                onClick={() => setDietFilter((v) => (v === "NON_VEG" ? "ALL" : "NON_VEG"))}
+                className={`px-3 py-1 rounded-full text-[10px] font-black border whitespace-nowrap ${dietFilter === "NON_VEG" ? "bg-rose-600 text-white border-rose-600" : "bg-white border-zinc-300 text-rose-700 shadow-sm"}`}
+              >
+                ▲ NON-VEG
+              </button>
             </div>
           </div>
 
