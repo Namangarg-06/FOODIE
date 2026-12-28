@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #ffffff;
+  color: #02060c;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes dfLogoPop {
+  0% { transform: scale(0.55) rotate(-8deg); opacity: 0; }
+  65% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes dfFadeUp {
+  0% { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes dfProgress {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+
+.df-logo-pop {
+  animation: dfLogoPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.df-fade-up {
+  animation: dfFadeUp 0.55s ease-out 0.18s both;
+}
+
+.df-progress-fill {
+  animation: dfProgress 1.4s ease-out forwards;
+}

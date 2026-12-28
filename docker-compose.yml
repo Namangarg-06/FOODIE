@@ -36,12 +36,21 @@ services:
       PORT: 5000
       DATABASE_URL: postgresql://dinefast:dinefast_password@postgres:5432/dinefast?schema=public
       REDIS_URL: redis://redis:6379
-      CORS_ORIGINS: http://localhost:5173,http://localhost:5174
+      CORS_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:5175
       JWT_ACCESS_SECRET: dev_access_secret_change_in_production_32chars_min
       JWT_REFRESH_SECRET: dev_refresh_secret_change_in_production_32chars_min
       OTP_SANDBOX_MODE: "true"
     ports:
       - "5000:5000"
+
+  customer-web:
+    build: ./customer-web
+    container_name: dinefast-customer-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5175:80"
 
   restaurant-web:
     build: ./restaurant-web

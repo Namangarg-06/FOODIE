@@ -82,12 +82,13 @@ router.get("/restaurants", async (req, res, next) => {
             ? [{ costForTwo: "asc" as const }]
             : [{ isOpen: "desc" as const }, { avgRating: "desc" as const }];
 
+    const capitalized = q ? q.charAt(0).toUpperCase() + q.slice(1).toLowerCase() : "";
     const restaurants = await prisma.restaurant.findMany({
       where: {
         approvalStatus: "APPROVED",
         ...(pureVeg ? { isPureVeg: true } : {}),
         ...(area && area !== "ALL" ? { area: { equals: area, mode: "insensitive" } } : {}),
-        ...(cuisine ? { cuisines: { has: cuisine } } : {}),
+        ...(cuisine ? { cuisines: { hasSome: [cuisine, cuisine.charAt(0).toUpperCase() + cuisine.slice(1)] } } : {}),
         ...(maxPrep ? { prepTimeMins: { lte: maxPrep } } : {}),
         ...(minRating ? { avgRating: { gte: minRating } } : {}),
         ...(maxCost ? { costForTwo: { lte: maxCost } } : {}),
@@ -95,7 +96,8 @@ router.get("/restaurants", async (req, res, next) => {
           ? {
               OR: [
                 { name: { contains: q, mode: "insensitive" } },
-                { cuisines: { hasSome: [q] } },
+                { area: { contains: q, mode: "insensitive" } },
+                { cuisines: { hasSome: [q, capitalized, q.toUpperCase()] } },
                 { menuItems: { some: { name: { contains: q, mode: "insensitive" } } } },
               ],
             }
