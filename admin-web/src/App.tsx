@@ -8,8 +8,11 @@ type Tab = "DASHBOARD" | "REPORTS" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUST
 
 export default function App() {
   const [token, setToken] = useState<string | null>(getAccessToken());
-  const [email, setEmail] = useState("admin@dinefast.in");
-  const [password, setPassword] = useState("Admin@123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [curPass, setCurPass] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [passMsg, setPassMsg] = useState("");
   const [authError, setAuthError] = useState("");
   const [healthState, setHealthState] = useState<"CHECKING" | "OK" | "DB_OFF" | "API_OFF">("CHECKING");
 
@@ -274,6 +277,36 @@ export default function App() {
     await loadAll();
   };
 
+  const toggleUserStatus = async (id: string, isActive: boolean) => {
+    try {
+      await apiRequest(`/admin/users/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: !isActive }),
+      });
+      showToast(isActive ? "User blocked & signed out" : "User unblocked");
+      await loadAll();
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to update user status");
+    }
+  };
+
+  const changeOwnerPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassMsg("");
+    try {
+      await apiRequest("/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword: curPass, newPassword: newPass }),
+      });
+      setCurPass("");
+      setNewPass("");
+      setPassMsg("Password changed! All other sessions have been logged out.");
+      showToast("Owner password updated securely");
+    } catch (err: any) {
+      setPassMsg(err?.message || "Failed to change password");
+    }
+  };
+
   const replyTicket = async (id: string, status: string) => {
     const message = (replyDraft[id] || "").trim();
     if (!message) return;
@@ -352,7 +385,7 @@ export default function App() {
           <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="Admin Email" className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
           <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required placeholder="Password" className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
           <button className="w-full py-3 rounded-xl bg-[#FC8019] hover:bg-orange-600 text-white font-bold text-sm">Sign in as Super Admin</button>
-          <p className="text-[11px] text-center text-slate-400">Seeded login: admin@dinefast.in / Admin@123</p>
+          <p className="text-[11px] text-center text-slate-400">Private Owner Control Room • Authorized access only</p>
         </form>
       </div>
     );
@@ -581,10 +614,35 @@ export default function App() {
         {tab === "CUSTOMERS" && (
           <div className="bg-white border border-slate-200 rounded-2xl p-4 overflow-x-auto">
             <table className="w-full text-xs">
-              <thead><tr className="text-left text-slate-500 border-b"><th className="py-2">Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Points</th></tr></thead>
+              <thead>
+                <tr className="text-left text-slate-500 border-b">
+                  <th className="py-2">Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Points</th><th>Status</th><th>Action</th>
+                </tr>
+              </thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-b border-slate-100"><td className="py-2 font-semibold">{u.name}</td><td>{u.phone}</td><td>{u.email || "-"}</td><td>{u.role}</td><td>{u.rewardPoints}</td></tr>
+                  <tr key={u.id} className="border-b border-slate-100">
+                    <td className="py-2 font-semibold">{u.name}</td>
+                    <td>{u.phone}</td>
+                    <td>{u.email || "-"}</td>
+                    <td>{u.role}</td>
+                    <td>{u.rewardPoints}</td>
+                    <td>
+                      <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${u.isActive ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
+                        {u.isActive ? "ACTIVE" : "BLOCKED"}
+                      </span>
+                    </td>
+                    <td>
+                      {u.role !== "ADMIN" && (
+                        <button
+                          onClick={() => toggleUserStatus(u.id, u.isActive)}
+                          className={`px-2.5 py-1 rounded-lg font-bold text-[10px] ${u.isActive ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"}`}
+                        >
+                          {u.isActive ? "Block" : "Unblock"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -782,18 +840,35 @@ export default function App() {
         )}
 
         {tab === "CONFIG" && (
-          <form onSubmit={saveConfig} className="bg-white border border-slate-200 rounded-2xl p-6 max-w-xl space-y-4 text-xs">
-            <h3 className="font-black text-base">Platform Fees, Taxes &amp; Commission</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <label>Delivery Fee (₹)<input type="number" value={cfg.deliveryFee} onChange={(e) => setCfg({ ...cfg, deliveryFee: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
-              <label>Platform Fee (₹)<input type="number" value={cfg.platformFee} onChange={(e) => setCfg({ ...cfg, platformFee: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
-              <label>GST %<input type="number" value={cfg.gstPercent} onChange={(e) => setCfg({ ...cfg, gstPercent: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
-              <label>Default Commission %<input type="number" value={cfg.defaultCommission} onChange={(e) => setCfg({ ...cfg, defaultCommission: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
-              <label className="col-span-2">Rider Base Payout (₹)<input type="number" value={cfg.riderBaseEarning} onChange={(e) => setCfg({ ...cfg, riderBaseEarning: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
-              <label className="col-span-2">Homepage Announcement Banner<input value={cfg.bannerMessage} onChange={(e) => setCfg({ ...cfg, bannerMessage: e.target.value })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
-            </div>
-            <button className="px-5 py-2.5 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Save Platform Settings</button>
-          </form>
+          <div className="grid md:grid-cols-2 gap-4 items-start">
+            <form onSubmit={saveConfig} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs">
+              <h3 className="font-black text-base">Platform Fees, Taxes &amp; Commission</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <label>Delivery Fee (₹)<input type="number" value={cfg.deliveryFee} onChange={(e) => setCfg({ ...cfg, deliveryFee: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
+                <label>Platform Fee (₹)<input type="number" value={cfg.platformFee} onChange={(e) => setCfg({ ...cfg, platformFee: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
+                <label>GST %<input type="number" value={cfg.gstPercent} onChange={(e) => setCfg({ ...cfg, gstPercent: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
+                <label>Default Commission %<input type="number" value={cfg.defaultCommission} onChange={(e) => setCfg({ ...cfg, defaultCommission: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
+                <label className="col-span-2">Rider Base Payout (₹)<input type="number" value={cfg.riderBaseEarning} onChange={(e) => setCfg({ ...cfg, riderBaseEarning: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
+                <label className="col-span-2">Homepage Announcement Banner<input value={cfg.bannerMessage} onChange={(e) => setCfg({ ...cfg, bannerMessage: e.target.value })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
+              </div>
+              <button className="px-5 py-2.5 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Save Platform Settings</button>
+            </form>
+
+            <form onSubmit={changeOwnerPassword} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs">
+              <div>
+                <h3 className="font-black text-base">Owner Password Security</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">Changing your password immediately signs out all other logged-in devices.</p>
+              </div>
+              <label className="block">Current Password
+                <input type="password" required value={curPass} onChange={(e) => setCurPass(e.target.value)} className="w-full border rounded-xl px-3 py-2 mt-1" />
+              </label>
+              <label className="block">New Password (min 8 chars)
+                <input type="password" required minLength={8} value={newPass} onChange={(e) => setNewPass(e.target.value)} className="w-full border rounded-xl px-3 py-2 mt-1" />
+              </label>
+              {passMsg && <div className="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-800">{passMsg}</div>}
+              <button className="px-5 py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] font-bold">Update Owner Password</button>
+            </form>
+          </div>
         )}
       </main>
     </div>

@@ -59,6 +59,9 @@ router.post("/otp/verify", async (req, res, next) => {
     await prisma.otpCode.update({ where: { id: otp.id }, data: { consumed: true } });
 
     let user = await prisma.user.findUnique({ where: { phone: body.phone } });
+    if (user && !user.isActive) {
+      throw new AppError("Account suspended by DINE FAST admin", 403);
+    }
     if (!user) {
       let referredById: string | undefined;
       if (body.referralCode) {
@@ -206,6 +209,32 @@ router.post("/refresh", async (req, res, next) => {
     await prisma.refreshToken.update({ where: { id: stored.id }, data: { revoked: true } });
     const tokens = await issueTokenPair(payload.sub, payload.role);
     res.json({ success: true, data: tokens });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/change-password", requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const body = z
+      .object({
+        currentPassword: z.string().min(1),
+        newPassword: z.string().min(8).max(64),
+      })
+      .parse(req.body);
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+    if (!user || !user.passwordHash) throw new AppError("Account does not use password login", 400);
+    const ok = await bcrypt.compare(body.currentPassword, user.passwordHash);
+    if (!ok) throw new AppError("Current password is incorrect", 401);
+    const passwordHash = await bcrypt.hash(body.newPassword, 10);
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      prisma.refreshToken.updateMany({ where: { userId: user.id }, data: { revoked: true } }),
+      prisma.auditLog.create({
+        data: { actorId: user.id, action: "CHANGE_PASSWORD", entity: "user", entityId: user.id },
+      }),
+    ]);
+    res.json({ success: true, message: "Password updated. All other sessions have been signed out." });
   } catch (err) {
     next(err);
   }

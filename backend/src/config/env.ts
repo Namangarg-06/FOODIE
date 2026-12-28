@@ -6,7 +6,7 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
   PORT: Number(process.env.PORT || 5000),
   DATABASE_URL: process.env.DATABASE_URL || "",
-  CORS_ORIGINS: (process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175,http://localhost:3000")
+  CORS_ORIGINS: (process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175,http://127.0.0.1:5176,http://localhost:3000")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean),
@@ -20,6 +20,7 @@ export const env = {
   MSG91_TEMPLATE_ID: process.env.MSG91_TEMPLATE_ID || "",
   MSG91_SENDER_ID: process.env.MSG91_SENDER_ID || "DNFAST",
   FAST2SMS_API_KEY: process.env.FAST2SMS_API_KEY || "",
+  FAST2SMS_ROUTE: (process.env.FAST2SMS_ROUTE || "otp").toLowerCase(),
   TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID || "",
   TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN || "",
   TWILIO_FROM_NUMBER: process.env.TWILIO_FROM_NUMBER || "",
