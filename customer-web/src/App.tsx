@@ -617,39 +617,39 @@ export default function App() {
     const monthly = plans.find((p) => p.duration === "MONTHLY");
     const yearly = plans.find((p) => p.duration === "YEARLY");
     return (
-      <div key={r.id} onClick={() => openRestaurant(r.id)} className="cursor-pointer group space-y-2.5 bg-white">
-        <div className={`h-44 rounded-3xl bg-gradient-to-br ${vis.bg} relative overflow-hidden flex items-center justify-center shadow-sm border border-zinc-200 group-hover:border-[#FACC15] transition`}>
-          <span className="text-6xl group-hover:scale-110 transition duration-300">{vis.emoji}</span>
-          <span className="absolute top-3 left-3 flex items-center gap-1.5">
-            <span className="px-2.5 py-1 rounded-full bg-[#18181B] text-[#FACC15] text-[10px] font-extrabold shadow-sm">
+      <div key={r.id} onClick={() => openRestaurant(r.id)} className="cursor-pointer group space-y-2 bg-white min-w-0">
+        <div className={`h-32 sm:h-44 rounded-2xl sm:rounded-3xl bg-gradient-to-br ${vis.bg} relative overflow-hidden flex items-center justify-center shadow-sm border border-zinc-200 group-hover:border-[#FACC15] transition`}>
+          <span className="text-4xl sm:text-6xl group-hover:scale-110 transition duration-300">{vis.emoji}</span>
+          <span className="absolute top-2 left-2 sm:top-3 sm:left-3 flex flex-wrap items-center gap-1 max-w-[74%]">
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#18181B] text-[#FACC15] text-[8px] sm:text-[10px] font-extrabold shadow-sm leading-tight">
               {vis.label}
             </span>
-            <span className={`px-2 py-1 rounded-full text-[9px] font-black shadow-sm ${r.isPureVeg ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
+            <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full text-[8px] sm:text-[9px] font-black shadow-sm leading-tight ${r.isPureVeg ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
               {r.isPureVeg ? "● VEG" : "VEG & NON-VEG"}
             </span>
           </span>
-          <button onClick={(e) => toggleFav(r.id, e)} className="absolute top-3 right-3 h-8 w-8 rounded-full bg-white/95 flex items-center justify-center shadow text-sm">
+          <button onClick={(e) => toggleFav(r.id, e)} className="absolute top-2 right-2 sm:top-3 sm:right-3 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white/95 flex items-center justify-center shadow text-xs sm:text-sm">
             {isFav ? "❤️" : "🤍"}
           </button>
-          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-zinc-900/85 to-transparent px-3.5 pb-2.5 flex items-end justify-between text-white">
-            <span className="font-extrabold text-xs uppercase tracking-tight">
+          <div className="absolute inset-x-0 bottom-0 h-12 sm:h-14 bg-gradient-to-t from-zinc-900/85 to-transparent px-2.5 sm:px-3.5 pb-2 sm:pb-2.5 flex items-end justify-between gap-1 text-white">
+            <span className="font-extrabold text-[9px] sm:text-xs uppercase tracking-tight truncate">
               {monthly ? `FROM ₹${monthly.price}/MO` : coupons[0] ? coupons[0].title : `₹${r.costForTwo} FOR TWO`}
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-[#FACC15] text-[#18181B] text-[10px] font-black">{r.prepTimeMins} min</span>
+            <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-[#FACC15] text-[#18181B] text-[9px] sm:text-[10px] font-black shrink-0">{r.prepTimeMins}m</span>
           </div>
         </div>
-        <div className="space-y-0.5 px-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-extrabold text-base truncate text-[#18181B]">{r.name}</h3>
-            <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold shrink-0">
+        <div className="space-y-0.5 px-0.5 sm:px-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <h3 className="font-extrabold text-xs sm:text-base truncate text-[#18181B]">{r.name}</h3>
+            <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] sm:text-[10px] font-bold shrink-0">
               ★ {Number(r.avgRating || 0) > 0 ? Number(r.avgRating).toFixed(1) : "New"}
             </span>
           </div>
-          <p className="text-xs text-zinc-500 truncate">{(r.cuisines || []).join(", ")} • {r.area}</p>
+          <p className="text-[10px] sm:text-xs text-zinc-500 truncate">{(r.cuisines || []).join(", ")} • {r.area}</p>
           {(monthly || yearly) && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {monthly && <span className="px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-[#18181B] text-[10px] font-bold">Monthly ₹{monthly.price}</span>}
-              {yearly && <span className="px-2 py-0.5 rounded-md bg-[#18181B] text-[#FACC15] text-[10px] font-bold">Yearly ₹{yearly.price}</span>}
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {monthly && <span className="px-1.5 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-[#18181B] text-[9px] sm:text-[10px] font-bold">Monthly ₹{monthly.price}</span>}
+              {yearly && <span className="px-1.5 py-0.5 rounded-md bg-[#18181B] text-[#FACC15] text-[9px] sm:text-[10px] font-bold">Yearly ₹{yearly.price}</span>}
             </div>
           )}
         </div>
@@ -777,49 +777,49 @@ export default function App() {
             </div>
           </div>
 
-          {/* 4 Balanced Hero Cards: Dining, Tiffin/Mess/Cloud, Dineout, AI Food Assistant */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 text-left">
-            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-3xl p-5 shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
+          {/* 4 Balanced Hero Cards: 2x2 on phones, 4-in-a-row on desktop */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 pt-2 text-left">
+            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[124px] sm:min-h-[152px]">
               <div>
-                <div className="text-sm font-black text-[#18181B] leading-snug">RESTAURANTS, CAFES &amp; HOTELS</div>
-                <div className="text-[11px] text-zinc-500 font-semibold mt-1">Fresh food delivery nearby</div>
+                <div className="text-[11px] sm:text-sm font-black text-[#18181B] leading-snug">RESTAURANTS, CAFES &amp; HOTELS</div>
+                <div className="text-[10px] sm:text-[11px] text-zinc-500 font-semibold mt-1">Fresh food delivery nearby</div>
               </div>
               <div className="flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#18181B] text-[10px] font-extrabold">{diningVenues.length} Live</span>
-                <span className="text-2xl">🏨</span>
+                <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-zinc-100 text-[#18181B] text-[9px] sm:text-[10px] font-extrabold">{diningVenues.length} Live</span>
+                <span className="text-xl sm:text-2xl">🏨</span>
               </div>
             </button>
 
-            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
+            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[124px] sm:min-h-[152px]">
               <div>
-                <div className="text-sm font-black text-[#FACC15] leading-snug">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
-                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Flexible meal plans</div>
+                <div className="text-[11px] sm:text-sm font-black text-[#FACC15] leading-snug">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
+                <div className="text-[10px] sm:text-[11px] text-zinc-300 font-semibold mt-1">Daily meals &amp; plans</div>
               </div>
               <div className="flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Monthly &amp; Yearly</span>
-                <span className="text-2xl">🍱</span>
+                <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[9px] sm:text-[10px] font-extrabold">Monthly &amp; Yearly</span>
+                <span className="text-xl sm:text-2xl">🍱</span>
               </div>
             </button>
 
-            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
+            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[124px] sm:min-h-[152px]">
               <div>
-                <div className="text-sm font-black text-white leading-snug">DINEOUT</div>
-                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Discover best restaurants on Dineout</div>
+                <div className="text-[11px] sm:text-sm font-black text-white leading-snug">DINEOUT</div>
+                <div className="text-[10px] sm:text-[11px] text-zinc-300 font-semibold mt-1">Discover best restaurants on Dineout</div>
               </div>
               <div className="flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[#FACC15] text-[10px] font-extrabold border border-white/20">Explore Tables</span>
-                <span className="text-2xl">🍽️</span>
+                <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white/15 text-[#FACC15] text-[9px] sm:text-[10px] font-extrabold border border-white/20">Explore Tables</span>
+                <span className="text-xl sm:text-2xl">🍽️</span>
               </div>
             </button>
 
-            <button onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }} className="bg-white rounded-3xl p-5 shadow-xl border-2 border-[#18181B] hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
+            <button onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }} className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xl border-2 border-[#18181B] hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[124px] sm:min-h-[152px]">
               <div>
-                <div className="text-sm font-black text-[#18181B] leading-snug">AI FOOD ASSISTANT</div>
-                <div className="text-[11px] text-zinc-600 font-semibold mt-1">Smart food picks tailored to your budget &amp; cravings — type or speak!</div>
+                <div className="text-[11px] sm:text-sm font-black text-[#18181B] leading-snug">AI FOOD ASSISTANT</div>
+                <div className="text-[10px] sm:text-[11px] text-zinc-600 font-semibold mt-1">Smart picks for your budget &amp; cravings</div>
               </div>
               <div className="flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Voice Enabled</span>
-                <span className="text-2xl">🎤</span>
+                <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[9px] sm:text-[10px] font-extrabold">Voice Enabled</span>
+                <span className="text-xl sm:text-2xl">🎤</span>
               </div>
             </button>
           </div>
@@ -894,7 +894,7 @@ export default function App() {
           ) : diningVenues.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500">No venues matched.</div>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{diningVenues.map(renderCard)}</div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">{diningVenues.map(renderCard)}</div>
           )}
         </section>
 
@@ -915,7 +915,7 @@ export default function App() {
           </div>
 
           {subVenues.length > 0 && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{subVenues.map(renderCard)}</div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">{subVenues.map(renderCard)}</div>
           )}
 
           {/* Mode Toggle: Daily Thalis & Meals vs Monthly/Yearly Subscriptions */}
@@ -950,7 +950,7 @@ export default function App() {
                   <p className="text-[11px] text-zinc-500">Order a single fresh meal today — no subscription required</p>
                 </div>
               </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
                 {subVenues
                   .flatMap((v) =>
                     (v.menuItems || []).map((item: any) => ({
@@ -963,23 +963,23 @@ export default function App() {
                   .map((item: any) => (
                     <div
                       key={item.id}
-                      className="border border-zinc-200 bg-zinc-50 rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-[#FACC15] transition"
+                      className="border border-zinc-200 bg-zinc-50 rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2.5 hover:border-[#FACC15] transition min-w-0"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-black">
-                          <span className={item.isVeg ? "text-emerald-700" : "text-rose-700"}>
+                        <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-black">
+                          <span className={item.isVeg ? "text-emerald-700 shrink-0" : "text-rose-700 shrink-0"}>
                             {item.isVeg ? "● VEG" : "▲ NON-VEG"}
                           </span>
                           <span className="text-zinc-500 truncate">{item.venueName}</span>
                         </div>
-                        <div className="font-black text-sm text-[#18181B]">{item.name}</div>
-                        <p className="text-[11px] text-zinc-500 line-clamp-2">{item.description}</p>
+                        <div className="font-black text-xs sm:text-sm text-[#18181B] leading-snug">{item.name}</div>
+                        <p className="text-[10px] sm:text-[11px] text-zinc-500 line-clamp-2">{item.description}</p>
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t border-zinc-200">
-                        <span className="text-base font-black text-[#18181B]">₹{item.discountPrice ?? item.price}</span>
+                      <div className="flex items-center justify-between gap-1 pt-2 border-t border-zinc-200">
+                        <span className="text-sm sm:text-base font-black text-[#18181B]">₹{item.discountPrice ?? item.price}</span>
                         <button
                           onClick={() => addToCart(item.id)}
-                          className="px-4 py-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black"
+                          className="px-2.5 sm:px-4 py-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-[10px] sm:text-xs font-black shrink-0"
                         >
                           ADD +
                         </button>
@@ -1001,22 +1001,22 @@ export default function App() {
                 ))}
               </div>
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
               {subVenues
                 .flatMap((v) => (v.mealPlans || []).map((p: any) => ({ ...p, venueName: v.name })))
                 .filter((p: any) => planDurationFilter === "ALL" || p.duration === planDurationFilter)
                 .map((p: any) => (
-                  <div key={p.id} className="bg-zinc-800/90 border border-zinc-700 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                  <div key={p.id} className="bg-zinc-800/90 border border-zinc-700 rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2.5 min-w-0">
                     <div>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-black ${p.duration === "YEARLY" ? "bg-[#FACC15] text-[#18181B]" : "bg-zinc-700 text-white"}`}>
+                      <span className={`px-1.5 sm:px-2 py-0.5 rounded text-[8px] sm:text-[10px] font-black ${p.duration === "YEARLY" ? "bg-[#FACC15] text-[#18181B]" : "bg-zinc-700 text-white"}`}>
                         {p.duration} • {p.mealSlot}
                       </span>
-                      <div className="font-black text-sm mt-2">{p.name}</div>
-                      <div className="text-[11px] text-zinc-400">{p.venueName} • {p.totalMeals} meals</div>
-                      <div className="text-xl font-black text-[#FACC15] mt-2">₹{p.price}</div>
+                      <div className="font-black text-xs sm:text-sm mt-2 leading-snug">{p.name}</div>
+                      <div className="text-[10px] sm:text-[11px] text-zinc-400 truncate">{p.venueName} • {p.totalMeals} meals</div>
+                      <div className="text-lg sm:text-xl font-black text-[#FACC15] mt-1.5">₹{p.price}</div>
                     </div>
-                    <button onClick={() => subscribePlan(p)} className="w-full py-2.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black min-h-[42px]">
-                      Subscribe {p.duration === "YEARLY" ? "Yearly" : "Monthly"} →
+                    <button onClick={() => subscribePlan(p)} className="w-full py-2 sm:py-2.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-[10px] sm:text-xs font-black min-h-[38px] sm:min-h-[42px]">
+                      Subscribe →
                     </button>
                   </div>
                 ))}
@@ -1033,19 +1033,19 @@ export default function App() {
               <p className="text-xs text-zinc-500">Handpicked dining favourites near you</p>
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {diningVenues.map((v) => {
               const vis = venueVisual(v.venueType, v.cuisines);
               return (
-                <div key={v.id} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 flex items-center justify-between gap-3">
+                <div key={v.id} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-bold text-zinc-500 uppercase">{vis.label} • {v.area}</div>
-                    <div className="font-black text-sm truncate">{v.name}</div>
-                    <div className="text-[11px] text-zinc-500">₹{v.costForTwo} for two</div>
+                    <div className="text-[9px] sm:text-[10px] font-bold text-zinc-500 uppercase truncate">{vis.label} • {v.area}</div>
+                    <div className="font-black text-xs sm:text-sm truncate">{v.name}</div>
+                    <div className="text-[10px] sm:text-[11px] text-zinc-500">₹{v.costForTwo} for two</div>
                   </div>
                   <button
                     onClick={() => { setDineoutVenue(v); setBookName(user?.name || ""); }}
-                    className="px-4 py-2 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black shrink-0 min-h-[40px]"
+                    className="w-full sm:w-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#18181B] text-[#FACC15] text-[10px] sm:text-xs font-black shrink-0 min-h-[36px] sm:min-h-[40px]"
                   >
                     Book Table
                   </button>
@@ -1058,8 +1058,8 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-[#18181B] text-zinc-300 mt-10">
-        <div className="max-w-7xl mx-auto px-5 py-10 grid sm:grid-cols-3 gap-8 text-xs">
-          <div>
+        <div className="max-w-7xl mx-auto px-5 py-8 sm:py-10 grid grid-cols-2 sm:grid-cols-3 gap-6 sm:gap-8 text-xs">
+          <div className="col-span-2 sm:col-span-1">
             <DineFastLogo dark size={38} subtitle="Food at Your Doorstep" />
             <p className="mt-3 text-zinc-400">Restaurants • Cafes • Hotels • Dineout • Mess • Tiffin • Cloud Kitchens.</p>
           </div>
