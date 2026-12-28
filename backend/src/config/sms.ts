@@ -57,17 +57,25 @@ export async function sendOtpSms(
 
   if (provider === "fast2sms") {
     const numbers = toIndian10Digit(phone);
+    const payload =
+      env.FAST2SMS_ROUTE === "q"
+        ? {
+            route: "q",
+            message: `Your DINE FAST login OTP is ${otpCode}. Valid for 5 minutes.`,
+            numbers,
+          }
+        : {
+            route: "otp",
+            variables_values: otpCode,
+            numbers,
+          };
     const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
       method: "POST",
       headers: {
         authorization: env.FAST2SMS_API_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        route: "otp",
-        variables_values: otpCode,
-        numbers,
-      }),
+      body: JSON.stringify(payload),
     });
     const json = (await res.json().catch(() => ({}))) as any;
     if (!res.ok || json?.return === false) {

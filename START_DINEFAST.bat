@@ -57,9 +57,16 @@ call npm install --ignore-scripts --no-audit --no-fund
 cd /d "%~dp0"
 
 :CHECK_ADMIN_WEB
-if exist "admin-web\node_modules\vite\package.json" goto PRISMA_STEP
-echo [4/5] Installing Admin Panel dependencies...
+if exist "admin-web\node_modules\vite\package.json" goto CHECK_DELIVERY_WEB
+echo [4/6] Installing Admin Panel dependencies...
 cd /d "%~dp0admin-web"
+call npm install --ignore-scripts --no-audit --no-fund
+cd /d "%~dp0"
+
+:CHECK_DELIVERY_WEB
+if exist "delivery-web\node_modules\vite\package.json" goto PRISMA_STEP
+echo [5/6] Installing Delivery Rider Web dependencies...
+cd /d "%~dp0delivery-web"
 call npm install --ignore-scripts --no-audit --no-fund
 cd /d "%~dp0"
 
@@ -87,6 +94,7 @@ if exist "backend\node_modules\tsx\dist\cli.mjs" start "DINE FAST API (5000)" /D
 if exist "customer-web\node_modules\vite\bin\vite.js" start "DINE FAST Customer (5175)" /D "%~dp0customer-web" node "node_modules\vite\bin\vite.js" --port 5175
 if exist "restaurant-web\node_modules\vite\bin\vite.js" start "DINE FAST Restaurant (5173)" /D "%~dp0restaurant-web" node "node_modules\vite\bin\vite.js" --port 5173
 if exist "admin-web\node_modules\vite\bin\vite.js" start "DINE FAST Admin (5174)" /D "%~dp0admin-web" node "node_modules\vite\bin\vite.js" --port 5174
+if exist "delivery-web\node_modules\vite\bin\vite.js" start "DINE FAST Rider (5176)" /D "%~dp0delivery-web" node "node_modules\vite\bin\vite.js" --port 5176
 
 :OPEN_URLS
 echo Waiting 8s for Backend API to start on port 5000...
@@ -94,7 +102,8 @@ ping -n 9 127.0.0.1 >nul
 start "" "http://localhost:5175"
 start "" "http://localhost:5173"
 start "" "http://localhost:5174"
-start "" "http://localhost:5000/api-docs"
+start "" "http://localhost:5176"
+start "" "http://localhost:5000/api-docs/"
 
 echo.
 echo ============================================================
@@ -102,7 +111,8 @@ echo   DONE! Open tabs:
 echo     Customer App:     http://localhost:5175
 echo     Restaurant Panel: http://localhost:5173
 echo     Super Admin:      http://localhost:5174
-echo     API / Swagger:    http://localhost:5000/api-docs
+echo     Delivery Rider:   http://localhost:5176
+echo     API / Swagger:    http://localhost:5000/api-docs/
 echo ============================================================
 echo.
 pause

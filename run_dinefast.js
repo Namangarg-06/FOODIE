@@ -30,12 +30,19 @@ const apps = [
     entry: path.join(root, "admin-web", "node_modules", "vite", "bin", "vite.js"),
     args: ["--port", "5174"],
   },
+  {
+    name: "Delivery Rider (5176)",
+    cwd: path.join(root, "delivery-web"),
+    entry: path.join(root, "delivery-web", "node_modules", "vite", "bin", "vite.js"),
+    args: ["--port", "5176"],
+  },
 ];
 
 const urls = [
   "http://localhost:5175",
   "http://localhost:5173",
   "http://localhost:5174",
+  "http://localhost:5176",
   "http://localhost:5000/api-docs/",
 ];
 
@@ -69,7 +76,7 @@ for (const app of apps) {
 
 setTimeout(() => {
   console.log("\n========================================");
-  console.log("  Opening ALL 4 Apps in Browser:");
+  console.log("  Opening ALL 5 Apps in Browser:");
   for (const url of urls) {
     console.log(`   -> ${url}`);
     try {
