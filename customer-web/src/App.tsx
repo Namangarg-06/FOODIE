@@ -722,7 +722,62 @@ export default function App() {
             Hot Food. Great Tables. Daily Meals. <br /> All in One Place.
           </h1>
 
-          {/* Editable Delivery Location + Search (Always side-by-side on ONE compact row) */}
+          {/* 4 Compact Icon-Tabs ABOVE Location & Search (ONE row on phones, Full Cards on desktop) */}
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-3.5 pt-0.5 sm:pt-1 text-center sm:text-left">
+            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
+              <span className="sm:hidden text-2xl leading-none">🍛</span>
+              <span className="sm:hidden text-[10px] font-black text-[#18181B] mt-1 leading-tight">Food</span>
+              <div className="hidden sm:block">
+                <div className="text-sm font-black text-[#18181B] leading-snug">RESTAURANTS, CAFES &amp; HOTELS</div>
+                <div className="text-[11px] text-zinc-500 font-semibold mt-1">Fresh food delivery nearby</div>
+              </div>
+              <div className="hidden sm:flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#18181B] text-[10px] font-extrabold">{diningVenues.length} Live</span>
+                <span className="text-2xl">🏨</span>
+              </div>
+            </button>
+
+            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
+              <span className="sm:hidden text-2xl leading-none">🍱</span>
+              <span className="sm:hidden text-[10px] font-black text-[#FACC15] mt-1 leading-tight">Mess</span>
+              <div className="hidden sm:block">
+                <div className="text-sm font-black text-[#FACC15] leading-snug">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
+                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Daily meals &amp; plans</div>
+              </div>
+              <div className="hidden sm:flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Monthly &amp; Yearly</span>
+                <span className="text-2xl">🍱</span>
+              </div>
+            </button>
+
+            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
+              <span className="sm:hidden text-2xl leading-none">🍽️</span>
+              <span className="sm:hidden text-[10px] font-black text-white mt-1 leading-tight">Dineout</span>
+              <div className="hidden sm:block">
+                <div className="text-sm font-black text-white leading-snug">DINEOUT</div>
+                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Discover best restaurants on Dineout</div>
+              </div>
+              <div className="hidden sm:flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[#FACC15] text-[10px] font-extrabold border border-white/20">Explore Tables</span>
+                <span className="text-2xl">🍽️</span>
+              </div>
+            </button>
+
+            <button onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }} className="bg-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl border border-[#18181B] sm:border-2 hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
+              <span className="sm:hidden text-2xl leading-none">🎤</span>
+              <span className="sm:hidden text-[10px] font-black text-[#18181B] mt-1 leading-tight">AI Voice</span>
+              <div className="hidden sm:block">
+                <div className="text-sm font-black text-[#18181B] leading-snug">AI FOOD ASSISTANT</div>
+                <div className="text-[11px] text-zinc-600 font-semibold mt-1">Smart picks for your budget &amp; cravings</div>
+              </div>
+              <div className="hidden sm:flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Voice Enabled</span>
+                <span className="text-2xl">🎤</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Editable Delivery Location + Search (Always side-by-side on ONE compact row BELOW tabs) */}
           <div className="max-w-3xl mx-auto space-y-1.5 sm:space-y-2">
             <div className="grid grid-cols-[38%_1fr] sm:grid-cols-[310px_1fr] gap-1.5 sm:gap-3">
               <div className="bg-white rounded-xl sm:rounded-2xl px-2 sm:px-4 h-10 sm:h-14 flex items-center gap-1 sm:gap-2.5 shadow-md sm:shadow-lg border border-zinc-900/10 sm:border-2 min-w-0">
@@ -788,61 +843,6 @@ export default function App() {
                 ▲ NON-VEG
               </button>
             </div>
-          </div>
-
-          {/* 4 Compact Icon-Tabs in ONE SINGLE ROW on phones; Full Cards on desktop */}
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-3.5 pt-0.5 sm:pt-2 text-center sm:text-left">
-            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
-              <span className="sm:hidden text-2xl leading-none">🍛</span>
-              <span className="sm:hidden text-[10px] font-black text-[#18181B] mt-1 leading-tight">Food</span>
-              <div className="hidden sm:block">
-                <div className="text-sm font-black text-[#18181B] leading-snug">RESTAURANTS, CAFES &amp; HOTELS</div>
-                <div className="text-[11px] text-zinc-500 font-semibold mt-1">Fresh food delivery nearby</div>
-              </div>
-              <div className="hidden sm:flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#18181B] text-[10px] font-extrabold">{diningVenues.length} Live</span>
-                <span className="text-2xl">🏨</span>
-              </div>
-            </button>
-
-            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
-              <span className="sm:hidden text-2xl leading-none">🍱</span>
-              <span className="sm:hidden text-[10px] font-black text-[#FACC15] mt-1 leading-tight">Mess</span>
-              <div className="hidden sm:block">
-                <div className="text-sm font-black text-[#FACC15] leading-snug">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
-                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Daily meals &amp; plans</div>
-              </div>
-              <div className="hidden sm:flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Monthly &amp; Yearly</span>
-                <span className="text-2xl">🍱</span>
-              </div>
-            </button>
-
-            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
-              <span className="sm:hidden text-2xl leading-none">🍽️</span>
-              <span className="sm:hidden text-[10px] font-black text-white mt-1 leading-tight">Dineout</span>
-              <div className="hidden sm:block">
-                <div className="text-sm font-black text-white leading-snug">DINEOUT</div>
-                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Discover best restaurants on Dineout</div>
-              </div>
-              <div className="hidden sm:flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[#FACC15] text-[10px] font-extrabold border border-white/20">Explore Tables</span>
-                <span className="text-2xl">🍽️</span>
-              </div>
-            </button>
-
-            <button onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }} className="bg-white rounded-2xl sm:rounded-3xl p-2 sm:p-5 shadow-md sm:shadow-xl border border-[#18181B] sm:border-2 hover:-translate-y-0.5 transition flex flex-col items-center sm:items-stretch justify-center sm:justify-between min-h-[68px] sm:min-h-[152px]">
-              <span className="sm:hidden text-2xl leading-none">🎤</span>
-              <span className="sm:hidden text-[10px] font-black text-[#18181B] mt-1 leading-tight">AI Voice</span>
-              <div className="hidden sm:block">
-                <div className="text-sm font-black text-[#18181B] leading-snug">AI FOOD ASSISTANT</div>
-                <div className="text-[11px] text-zinc-600 font-semibold mt-1">Smart picks for your budget &amp; cravings</div>
-              </div>
-              <div className="hidden sm:flex justify-between items-center pt-2">
-                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Voice Enabled</span>
-                <span className="text-2xl">🎤</span>
-              </div>
-            </button>
           </div>
         </div>
       </div>
