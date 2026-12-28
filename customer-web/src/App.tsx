@@ -53,6 +53,9 @@ export default function App() {
   const [aiMood, setAiMood] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [listening, setListening] = useState(false);
+  const [aiSpeaking, setAiSpeaking] = useState(false);
+  const [aiVoiceReply, setAiVoiceReply] = useState(true);
+  const [aiGreeting, setAiGreeting] = useState("");
   const [voiceTranscript, setVoiceTranscript] = useState("");
   const [aiResult, setAiResult] = useState<{ summary: string; suggestions: any[] } | null>(null);
 
@@ -280,7 +283,59 @@ export default function App() {
     [restaurants, subsSubFilter, dietFilter, selectedCuisine, query],
   );
 
-  const runAiAssistant = async (override?: { budget?: string; diet?: string; mood?: string }) => {
+  const stopAiVoice = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAiSpeaking(false);
+  };
+
+  const speakText = (text: string, onDone?: () => void) => {
+    setAiGreeting(text);
+    if (!aiVoiceReply || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      if (onDone) onDone();
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => v.lang === "en-IN") ||
+        voices.find((v) => v.lang.startsWith("en-")) ||
+        voices[0];
+      if (preferred) utter.voice = preferred;
+      utter.lang = preferred?.lang || "en-IN";
+      utter.rate = 1.0;
+      utter.pitch = 1.04;
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        setAiSpeaking(false);
+        if (onDone) onDone();
+      };
+      // Safety fallback in case a mobile browser skips onend
+      const fallbackTimer = window.setTimeout(done, Math.min(9000, Math.max(2800, text.length * 75)));
+      utter.onstart = () => setAiSpeaking(true);
+      utter.onend = () => {
+        window.clearTimeout(fallbackTimer);
+        done();
+      };
+      utter.onerror = () => {
+        window.clearTimeout(fallbackTimer);
+        done();
+      };
+      setAiSpeaking(true);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      setAiSpeaking(false);
+      if (onDone) onDone();
+    }
+  };
+
+  const runAiAssistant = async (override?: { budget?: string; diet?: string; mood?: string; speakResult?: boolean }) => {
     setAiLoading(true);
     try {
       const b = override?.budget ?? aiBudget;
@@ -294,6 +349,17 @@ export default function App() {
       });
       const data = await apiRequest(`/catalog/ai-suggest?${qs.toString()}`);
       setAiResult(data);
+      if (override?.speakResult) {
+        const list = data?.suggestions || [];
+        if (list.length > 0) {
+          const top = list[0];
+          speakText(
+            `Awesome choice! I found ${list.length} tasty ${list.length === 1 ? "option" : "options"} under ${b} rupees. Top pick is ${top.name} from ${top.restaurant?.name || "DINE FAST"} at just ${top.price} rupees!`,
+          );
+        } else {
+          speakText(`I couldn't find an exact dish under ${b} rupees right now. Try increasing your budget slightly!`);
+        }
+      }
     } catch (err: any) {
       showToast(err.message);
     } finally {
@@ -301,10 +367,10 @@ export default function App() {
     }
   };
 
-  const startVoiceAssistant = () => {
+  const beginRecognition = () => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      showToast("Voice search is supported on Chrome/Edge/Safari. Please type your craving.");
+      showToast("Voice input is best on Chrome/Edge/Safari. Please type your craving.");
       return;
     }
     const rec = new SpeechRec();
@@ -335,7 +401,7 @@ export default function App() {
       const matchedMood = moodKeywords.find((k) => low.includes(k)) || "";
       if (matchedMood) setAiMood(matchedMood);
       setListening(false);
-      runAiAssistant({ budget: nextBudget, diet: nextDiet, mood: matchedMood });
+      runAiAssistant({ budget: nextBudget, diet: nextDiet, mood: matchedMood, speakResult: true });
     };
     rec.onerror = () => {
       setListening(false);
@@ -343,6 +409,22 @@ export default function App() {
     };
     rec.onend = () => setListening(false);
     rec.start();
+  };
+
+  const startVoiceAssistant = () => {
+    if (aiSpeaking || listening) {
+      stopAiVoice();
+      setListening(false);
+      return;
+    }
+    const greetings = [
+      "Hey there! Welcome to DINE FAST. What are you craving today? Just tell me your dish and budget!",
+      "Hi foodie! I am your DINE FAST assistant. Tell me what you feel like eating and your budget!",
+      "Hello! Hungry right now? Tell me veg or non-veg, your craving, and your budget — I will pick the best dish!",
+    ];
+    const line = greetings[Math.floor(Math.random() * greetings.length)];
+    // Speak first directly inside click gesture (required for iPhone Safari audio unlock), then listen
+    speakText(line, () => beginRecognition());
   };
 
   const openRestaurant = async (id: string) => {
@@ -1066,25 +1148,47 @@ export default function App() {
                 <h2 className="text-lg font-black">AI Food Assistant</h2>
                 <p className="text-[11px] text-zinc-500">Speak or choose budget &amp; preferences for real menu picks</p>
               </div>
-              <button onClick={() => setShowAI(false)} className="px-3 py-1 rounded-lg border text-xs font-bold">✕</button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    if (aiVoiceReply) stopAiVoice();
+                    setAiVoiceReply((v) => !v);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${aiVoiceReply ? "bg-[#FACC15] border-[#18181B] text-[#18181B]" : "bg-zinc-100 border-zinc-300 text-zinc-500"}`}
+                  title={aiVoiceReply ? "Mute AI voice" : "Unmute AI voice"}
+                >
+                  {aiVoiceReply ? "🔊 Voice On" : "🔇 Muted"}
+                </button>
+                <button onClick={() => { stopAiVoice(); setListening(false); setShowAI(false); }} className="px-3 py-1 rounded-lg border text-xs font-bold">✕</button>
+              </div>
             </div>
 
             {/* VOICE INPUT BAR */}
             <div className="bg-[#18181B] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
-              <div className="text-xs min-w-0">
-                <div className="font-black text-[#FACC15]">{listening ? "Listening..." : "Try Voice Search"}</div>
-                <div className="text-zinc-300 truncate">
-                  {voiceTranscript || 'Say: "veg biryani under 200" or "cold coffee"'}
+              <div className="text-xs min-w-0 space-y-0.5">
+                <div className="font-black text-[#FACC15]">
+                  {aiSpeaking ? "🔊 AI Speaking..." : listening ? "🎙️ Listening..." : "Try Voice Assistant"}
+                </div>
+                <div className="text-zinc-300">
+                  {aiSpeaking
+                    ? aiGreeting
+                    : voiceTranscript
+                      ? `You said: "${voiceTranscript}"`
+                      : aiGreeting || 'Tap mic — I will greet you & ask what you want to eat!'}
                 </div>
               </div>
               <button
                 onClick={startVoiceAssistant}
                 className={`h-12 w-12 rounded-full flex items-center justify-center text-xl shrink-0 transition ${
-                  listening ? "bg-rose-600 animate-pulse text-white" : "bg-[#FACC15] text-[#18181B]"
+                  aiSpeaking
+                    ? "bg-emerald-500 animate-pulse text-white"
+                    : listening
+                      ? "bg-rose-600 animate-pulse text-white"
+                      : "bg-[#FACC15] text-[#18181B]"
                 }`}
                 title="Speak to AI Food Assistant"
               >
-                🎤
+                {aiSpeaking ? "🔊" : "🎤"}
               </button>
             </div>
 
