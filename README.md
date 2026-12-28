@@ -1,37 +1,67 @@
-# BiteRoute
+# DINE FAST — Food at Your Doorstep
 
-An original, full-stack food delivery and meal subscription startup platform built as a scalable monorepo.
+Complete Swiggy-style multi-vendor food delivery platform built for **Indore, Madhya Pradesh (INR)** using original branding, layouts, and code.
 
-> **New here?** Start with [PROJECT_PLAN.md](PROJECT_PLAN.md), then check [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for your next step.
+## Connected Products
 
-## The Four Connected Applications + Shared Backend
+1. **Backend API (`./backend`)** — Node.js + Express + TypeScript + PostgreSQL + Prisma + Socket.IO + Swagger (`/api-docs`)
+2. **Restaurant Partner Panel (`./restaurant-web`)** — React + Vite + TypeScript + Tailwind CSS (port `5173`)
+3. **Super Admin Panel (`./admin-web`)** — React + Vite + TypeScript + Tailwind CSS (port `5174`)
+4. **Customer Mobile App (`./customer-app`)** — Flutter + Riverpod + GoRouter + Dio + Socket.IO
+5. **Delivery Partner Mobile App (`./delivery-app`)** — Flutter + Riverpod + GoRouter + Dio + Geolocator
 
-| App / Service | Folder | Technology |
-| :--- | :--- | :--- |
-| **Customer Mobile App** | `apps/customer_app` | Flutter & Dart |
-| **Restaurant / Business Partner App** | `apps/restaurant_app` | Flutter & Dart |
-| **Delivery Partner Mobile App** | `apps/delivery_app` | Flutter & Dart |
-| **Admin Web Dashboard** | `apps/admin_web` | Next.js (TypeScript) |
-| **Backend API & Realtime Server** | `apps/api` | Node.js + NestJS (TypeScript) |
-| **Database Layer** | `packages/db` | PostgreSQL + PostGIS + Prisma ORM |
-| **Shared Flutter Core** | `packages/flutter_core` | Dart package (theme, API client, models) |
-| **Shared TS Types** | `packages/shared-types` | TypeScript enums & contracts |
+## Quick Start (Local Development)
 
-## Core Integrations
-- **Notifications:** Firebase Cloud Messaging (FCM)
-- **Maps & Live Tracking:** Google Maps Platform + Socket.IO WebSockets
-- **Payments:** Razorpay (Test Mode first, production later)
-- **Version Control:** Git & GitHub
+### Option A: Docker Compose (Postgres + Backend + Both Web Panels)
+```bash
+docker compose up --build
+```
+Then run migrations & seed:
+```bash
+docker compose exec backend npx prisma migrate dev --name init
+docker compose exec backend npm run seed
+```
 
-## Project Documentation
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Goals, scope, features, tech stack & working rules
-- [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) — How all 4 apps talk to the same NestJS backend, diagrams & security
-- [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — Complete PostgreSQL + Prisma ER diagram & table specifications (including Mess/Tiffin subscriptions)
-- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — REST endpoints, WebSocket events & FCM payload spec
-- [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — Milestone-by-milestone plan with tests & approval gates
-- [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) — Live tracker, environment check & decisions log
-- [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) — Beginner-friendly software installation guide
+### Option B: Manual Local Setup
+1. Start PostgreSQL and copy `.env.example` to `backend/.env` with your `DATABASE_URL`.
+2. **Backend (`http://localhost:5000`, Swagger `http://localhost:5000/api-docs`):**
+   ```bash
+   cd backend
+   npm install
+   npx prisma generate
+   npx prisma db push
+   npm run seed
+   npm run dev
+   ```
+3. **Restaurant Panel (`http://localhost:5173`):**
+   ```bash
+   cd restaurant-web
+   npm install
+   npm run dev
+   ```
+4. **Super Admin Panel (`http://localhost:5174`):**
+   ```bash
+   cd admin-web
+   npm install
+   npm run dev
+   ```
+5. **Flutter Apps:**
+   ```bash
+   cd customer-app && flutter pub get && flutter run
+   cd delivery-app && flutter pub get && flutter run
+   ```
 
-## Current Status
-**Milestone 1 (Project Foundation & Documentation)** — Ready for review and approval.
-No application code has been written yet.
+## Local Development Test Accounts (Seeded by `backend/prisma/seed.ts`)
+- **Super Admin:** `admin@dinefast.in` / `Admin@123` (Phone: `+919999000001`)
+- **Restaurant Partner (Indore Spice Hub):** `partner@dinefast.in` / `Partner@123` (Phone: `+919999000002`)
+- **Delivery Partner (Vikram Rathore):** `rider@dinefast.in` / `Rider@123` (Phone: `+919999000003`)
+- **Customer (Aarav Sharma):** `customer@dinefast.in` / `Customer@123` (Phone: `+919999000004`)
+
+> Change all seeded passwords immediately before any staging or production deployment.
+
+## Missing / Optional External Credentials (Sandbox Mode Ready)
+- **Razorpay:** Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (Test Mode first).
+- **Cloudinary:** Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` for signed image uploads.
+- **Google Maps:** Set `GOOGLE_MAPS_API_KEY` (restricted by package name / domain).
+- **Firebase Cloud Messaging:** Set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
+- **SMS OTP:** Set `OTP_SANDBOX_MODE=false` and configure `SMS_PROVIDER` / `SMS_API_KEY` (MSG91/Twilio + India DLT).
