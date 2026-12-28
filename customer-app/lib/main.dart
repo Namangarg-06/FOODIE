@@ -30,40 +30,89 @@ class DineFastCustomerApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const _AuthGate(),
+      home: const _AnimatedSplashGate(),
     );
   }
 }
 
-class _AuthGate extends StatefulWidget {
-  const _AuthGate();
+class _AnimatedSplashGate extends StatefulWidget {
+  const _AnimatedSplashGate();
 
   @override
-  State<_AuthGate> createState() => _AuthGateState();
+  State<_AnimatedSplashGate> createState() => _AnimatedSplashGateState();
 }
 
-class _AuthGateState extends State<_AuthGate> {
-  bool _loading = true;
+class _AnimatedSplashGateState extends State<_AnimatedSplashGate>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+  bool _showSplash = true;
   bool _loggedIn = false;
 
   @override
   void initState() {
     super.initState();
-    _check();
+    _init();
   }
 
-  Future<void> _check() async {
+  Future<void> _init() async {
     final token = await ApiClient.instance.getAccessToken();
+    await Future.delayed(const Duration(milliseconds: 1600));
+    if (!mounted) return;
     setState(() {
       _loggedIn = token != null && token.isNotEmpty;
-      _loading = false;
+      _showSplash = false;
     });
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFFC8019))));
+    if (_showSplash) {
+      return Scaffold(
+        body: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF431407)],
+            ),
+          ),
+          child: ScaleTransition(
+            scale: CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+            child: FadeTransition(
+              opacity: _controller,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 88,
+                    height: 88,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFFFC8019), Color(0xFFEA580C)]),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: const Text('DF', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900)),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text('DINE FAST', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                  const SizedBox(height: 6),
+                  const Text('Food at Your Doorstep.', style: TextStyle(color: Color(0xFFFDBA74), fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
     }
     return _loggedIn ? const HomeScreen() : LoginScreen(onAuthenticated: () => setState(() => _loggedIn = true));
   }

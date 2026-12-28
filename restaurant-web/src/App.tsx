@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
+import { SplashScreen } from "./components/SplashScreen";
 
 type Tab = "ORDERS" | "MENU" | "ANALYTICS" | "COUPONS" | "REVIEWS" | "PROFILE";
 
@@ -10,6 +11,20 @@ export default function App() {
   const [password, setPassword] = useState("Partner@123");
   const [authError, setAuthError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [healthState, setHealthState] = useState<"CHECKING" | "OK" | "DB_OFF" | "API_OFF">("CHECKING");
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
+    fetch(`${apiBase}/health`)
+      .then(async (r) => {
+        if (r.ok) {
+          setHealthState("OK");
+        } else {
+          setHealthState("DB_OFF");
+        }
+      })
+      .catch(() => setHealthState("API_OFF"));
+  }, []);
 
   const [tab, setTab] = useState<Tab>("ORDERS");
   const [restaurant, setRestaurant] = useState<any>(null);
@@ -235,6 +250,7 @@ export default function App() {
   if (!token) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-orange-50 via-white to-slate-100">
+        <SplashScreen subtitle="Restaurant Partner Panel" />
         <form onSubmit={handleLogin} className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-xl space-y-5">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-2xl bg-[#FC8019] text-white font-black text-xl flex items-center justify-center">D</div>
@@ -243,6 +259,13 @@ export default function App() {
               <p className="text-xs text-slate-500">Restaurant Partner Panel • Food at Your Doorstep.</p>
             </div>
           </div>
+          {healthState !== "CHECKING" && healthState !== "OK" && (
+            <div className="bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded-xl p-3 font-medium">
+              {healthState === "DB_OFF"
+                ? "Backend running, lekin PostgreSQL connected nahi hai. Docker chalu karo ya Neon/Supabase DATABASE_URL backend/.env mein daalo."
+                : "Backend API (port 5000) abhi offline hai. START_DINEFAST.bat se API window check karo."}
+            </div>
+          )}
           {authError && <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3">{authError}</div>}
           <div className="space-y-3">
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="Partner Email" className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
@@ -259,6 +282,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <SplashScreen subtitle="Restaurant Partner Panel" />
       {toast && <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">{toast}</div>}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">

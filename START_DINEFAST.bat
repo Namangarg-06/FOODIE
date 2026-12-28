@@ -3,6 +3,14 @@ title DINE FAST - One-Click Launcher
 color 0E
 cd /d "%~dp0"
 
+set NODE_OPTIONS=
+set VSCODE_INSPECTOR_OPTIONS=
+if not exist "D:\DineFastCache\tmp" mkdir "D:\DineFastCache\tmp"
+if not exist "D:\DineFastCache\npm" mkdir "D:\DineFastCache\npm"
+set TEMP=D:\DineFastCache\tmp
+set TMP=D:\DineFastCache\tmp
+set NPM_CONFIG_CACHE=D:\DineFastCache\npm
+
 echo ============================================================
 echo   DINE FAST - Food at Your Doorstep (Indore, INR)
 echo ============================================================
@@ -15,50 +23,73 @@ if %ERRORLEVEL%==0 goto USE_DOCKER
 goto USE_LOCAL
 
 :USE_DOCKER
-echo [MODE] Docker detected - starting Postgres, Redis, Backend & Web Panels...
+echo [MODE] Docker detected - starting Postgres, Redis, Backend and Web Panels...
 docker compose up --build -d
 if %ERRORLEVEL% NEQ 0 goto USE_LOCAL
-echo Waiting 10s for PostgreSQL to become healthy...
+echo Waiting 10s for PostgreSQL...
 ping -n 11 127.0.0.1 >nul
 docker compose exec -T backend npx prisma db push
 docker compose exec -T backend npm run seed
-start "" "http://localhost:5000/api-docs"
-start "" "http://localhost:5173"
-start "" "http://localhost:5174"
-echo.
-echo [READY] DINE FAST is running via Docker!
-echo   API & Swagger:    http://localhost:5000/api-docs
-echo   Restaurant Panel: http://localhost:5173
-echo   Super Admin:      http://localhost:5174
-echo.
-pause
-exit /b 0
+goto OPEN_URLS
 
 :USE_LOCAL
-echo [MODE] Starting DINE FAST locally (requires PostgreSQL running on DATABASE_URL)...
-if not exist "backend\node_modules" pushd backend && call npm install && popd
-if not exist "restaurant-web\node_modules" pushd restaurant-web && call npm install && popd
-if not exist "admin-web\node_modules" pushd admin-web && call npm install && popd
+echo [MODE] Local Node setup (using --ignore-scripts for Node v24 compatibility)
+echo.
 
-pushd backend
-call npx prisma generate
-call npx prisma db push
-call npm run seed
-popd
+if exist "backend\node_modules\express\package.json" goto CHECK_REST_WEB
+echo [1/4] Installing Backend dependencies...
+cd /d "%~dp0backend"
+call npm install --ignore-scripts --no-audit --no-fund
+cd /d "%~dp0"
 
-start "DINE FAST API (5000)" /D "%~dp0backend" cmd /c "npm run dev"
-start "DINE FAST Restaurant (5173)" /D "%~dp0restaurant-web" cmd /c "npm run dev"
-start "DINE FAST Admin (5174)" /D "%~dp0admin-web" cmd /c "npm run dev"
+:CHECK_REST_WEB
+if exist "restaurant-web\node_modules\vite\package.json" goto CHECK_ADMIN_WEB
+echo [2/4] Installing Restaurant Panel dependencies...
+cd /d "%~dp0restaurant-web"
+call npm install --ignore-scripts --no-audit --no-fund
+cd /d "%~dp0"
 
-ping -n 6 127.0.0.1 >nul
-start "" "http://localhost:5000/api-docs"
+:CHECK_ADMIN_WEB
+if exist "admin-web\node_modules\vite\package.json" goto PRISMA_STEP
+echo [3/4] Installing Admin Panel dependencies...
+cd /d "%~dp0admin-web"
+call npm install --ignore-scripts --no-audit --no-fund
+cd /d "%~dp0"
+
+:PRISMA_STEP
+echo [4/4] Checking local Prisma 5.22.0...
+if not exist "backend\node_modules\prisma\build\index.js" goto START_WEB_ONLY
+cd /d "%~dp0backend"
+node "node_modules\prisma\build\index.js" generate
+echo [NOTE] Skipping automatic db push if PostgreSQL is not running yet.
+node "node_modules\prisma\build\index.js" db push
+if %ERRORLEVEL%==0 node "node_modules\tsx\dist\cli.mjs" prisma/seed.ts
+cd /d "%~dp0"
+
+echo Starting DINE FAST Backend API on port 5000...
+if exist "backend\node_modules\tsx\dist\cli.mjs" start "DINE FAST API (5000)" /D "%~dp0backend" node "node_modules\tsx\dist\cli.mjs" src/index.ts
+
+:START_WEB_ONLY
+echo Starting Restaurant Panel (5173) and Super Admin Panel (5174)...
+if exist "restaurant-web\node_modules\vite\bin\vite.js" start "DINE FAST Restaurant (5173)" /D "%~dp0restaurant-web" node "node_modules\vite\bin\vite.js" --port 5173
+if exist "admin-web\node_modules\vite\bin\vite.js" start "DINE FAST Admin (5174)" /D "%~dp0admin-web" node "node_modules\vite\bin\vite.js" --port 5174
+
+:OPEN_URLS
+ping -n 5 127.0.0.1 >nul
 start "" "http://localhost:5173"
 start "" "http://localhost:5174"
+start "" "http://localhost:5000/api-docs"
 
 echo.
-echo [READY] DINE FAST launched in 3 server windows!
-echo   API & Swagger:    http://localhost:5000/api-docs
-echo   Restaurant Panel: http://localhost:5173
-echo   Super Admin:      http://localhost:5174
+echo ============================================================
+echo   DONE! Open tabs:
+echo     Restaurant Panel: http://localhost:5173
+echo     Super Admin:      http://localhost:5174
+echo     API / Swagger:    http://localhost:5000/api-docs
+echo.
+echo   Note: If Backend shows DB connection error, install Docker
+echo   Desktop OR paste a free Neon/Supabase Postgres URL into
+echo   backend\.env (DATABASE_URL=...) and re-run this script.
+echo ============================================================
 echo.
 pause

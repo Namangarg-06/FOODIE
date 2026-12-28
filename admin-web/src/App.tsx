@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
+import { SplashScreen } from "./components/SplashScreen";
 
 type Tab = "DASHBOARD" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUSTOMERS" | "MARKETING" | "SUPPORT" | "SETTLEMENTS" | "FRAUD" | "AUDIT" | "CONFIG";
 
@@ -9,6 +10,14 @@ export default function App() {
   const [email, setEmail] = useState("admin@dinefast.in");
   const [password, setPassword] = useState("Admin@123");
   const [authError, setAuthError] = useState("");
+  const [healthState, setHealthState] = useState<"CHECKING" | "OK" | "DB_OFF" | "API_OFF">("CHECKING");
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1";
+    fetch(`${apiBase}/health`)
+      .then(async (r) => setHealthState(r.ok ? "OK" : "DB_OFF"))
+      .catch(() => setHealthState("API_OFF"));
+  }, []);
   const [tab, setTab] = useState<Tab>("DASHBOARD");
   const [errorMsg, setErrorMsg] = useState("");
   const [toast, setToast] = useState("");
@@ -182,6 +191,7 @@ export default function App() {
   if (!token) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-orange-950">
+        <SplashScreen subtitle="Super Admin Panel" />
         <form onSubmit={handleLogin} className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl space-y-5">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-2xl bg-[#FC8019] text-white font-black text-xl flex items-center justify-center">D</div>
@@ -190,6 +200,13 @@ export default function App() {
               <p className="text-xs text-slate-500">Super Admin Command Center • Indore</p>
             </div>
           </div>
+          {healthState !== "CHECKING" && healthState !== "OK" && (
+            <div className="bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded-xl p-3 font-medium">
+              {healthState === "DB_OFF"
+                ? "Backend running, lekin PostgreSQL connected nahi hai. Docker chalu karo ya Neon/Supabase DATABASE_URL backend/.env mein daalo."
+                : "Backend API (port 5000) abhi offline hai. START_DINEFAST.bat se API window check karo."}
+            </div>
+          )}
           {authError && <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3">{authError}</div>}
           <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required placeholder="Admin Email" className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
           <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required placeholder="Password" className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
@@ -202,6 +219,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <SplashScreen subtitle="Super Admin Panel" />
       {toast && <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">{toast}</div>}
       <header className="bg-slate-900 text-white sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
