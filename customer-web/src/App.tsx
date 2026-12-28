@@ -32,8 +32,9 @@ export default function App() {
   const [selectedCuisine, setSelectedCuisine] = useState("");
   const [diningSubFilter, setDiningSubFilter] = useState<"ALL" | "RESTAURANT" | "CAFE" | "HOTEL">("ALL");
   const [subsSubFilter, setSubsSubFilter] = useState<"ALL" | "TIFFIN" | "MESS" | "CLOUD_KITCHEN">("ALL");
+  const [subsViewMode, setSubsViewMode] = useState<"BOTH" | "DAILY" | "PLANS">("BOTH");
   const [planDurationFilter, setPlanDurationFilter] = useState<"ALL" | "MONTHLY" | "YEARLY">("ALL");
-  const [pureVeg, setPureVeg] = useState(false);
+  const [dietFilter, setDietFilter] = useState<"ALL" | "VEG" | "NON_VEG">("ALL");
   const [categories, setCategories] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [restaurants, setRestaurants] = useState<any[]>([]);
@@ -45,7 +46,7 @@ export default function App() {
   // AI Food Assistant + Voice (ONLY accessible from floating bottom-right button)
   const [showAI, setShowAI] = useState(false);
   const [aiBudget, setAiBudget] = useState("200");
-  const [aiDiet, setAiDiet] = useState<"ANY" | "VEG" | "NON_VEG">("VEG");
+  const [aiDiet, setAiDiet] = useState<"ANY" | "VEG" | "NON_VEG">("ANY");
   const [aiGroup, setAiGroup] = useState<"ALL" | "DINING" | "TIFFIN_MESS_CLOUD">("ALL");
   const [aiMood, setAiMood] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
@@ -72,7 +73,7 @@ export default function App() {
   const [authErr, setAuthErr] = useState("");
 
   const [selectedRest, setSelectedRest] = useState<any>(null);
-  const [menuVegOnly, setMenuVegOnly] = useState(false);
+  const [menuDietFilter, setMenuDietFilter] = useState<"ALL" | "VEG" | "NON_VEG">("ALL");
   const [customItem, setCustomItem] = useState<any>(null);
   const [selVariant, setSelVariant] = useState("");
   const [selAddons, setSelAddons] = useState<string[]>([]);
@@ -150,6 +151,14 @@ export default function App() {
   }, [area]);
 
   useEffect(() => {
+    if (healthState !== "API_OFF") return;
+    const t = window.setInterval(() => {
+      loadHome();
+    }, 5000);
+    return () => window.clearInterval(t);
+  }, [healthState, area]);
+
+  useEffect(() => {
     if (!token) {
       setUser(null);
       setCart(null);
@@ -195,7 +204,8 @@ export default function App() {
   };
 
   const matchesSearch = (r: any) => {
-    if (pureVeg && !r.isPureVeg) return false;
+    if (dietFilter === "VEG" && !r.isPureVeg) return false;
+    if (dietFilter === "NON_VEG" && r.isPureVeg) return false;
     if (selectedCuisine && !(r.cuisines || []).some((c: string) => c.toLowerCase().includes(selectedCuisine.toLowerCase()))) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -215,7 +225,7 @@ export default function App() {
           (diningSubFilter === "ALL" || (r.venueType || "RESTAURANT") === diningSubFilter) &&
           matchesSearch(r),
       ),
-    [restaurants, diningSubFilter, pureVeg, selectedCuisine, query],
+    [restaurants, diningSubFilter, dietFilter, selectedCuisine, query],
   );
 
   const subVenues = useMemo(
@@ -226,7 +236,7 @@ export default function App() {
           (subsSubFilter === "ALL" || r.venueType === subsSubFilter) &&
           matchesSearch(r),
       ),
-    [restaurants, subsSubFilter, pureVeg, selectedCuisine, query],
+    [restaurants, subsSubFilter, dietFilter, selectedCuisine, query],
   );
 
   const runAiAssistant = async (override?: { budget?: string; diet?: string; mood?: string }) => {
@@ -487,8 +497,13 @@ export default function App() {
       <div key={r.id} onClick={() => openRestaurant(r.id)} className="cursor-pointer group space-y-2.5 bg-white">
         <div className={`h-44 rounded-3xl bg-gradient-to-br ${vis.bg} relative overflow-hidden flex items-center justify-center shadow-sm border border-zinc-200 group-hover:border-[#FACC15] transition`}>
           <span className="text-6xl group-hover:scale-110 transition duration-300">{vis.emoji}</span>
-          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#18181B] text-[#FACC15] text-[10px] font-extrabold shadow-sm">
-            {vis.label}
+          <span className="absolute top-3 left-3 flex items-center gap-1.5">
+            <span className="px-2.5 py-1 rounded-full bg-[#18181B] text-[#FACC15] text-[10px] font-extrabold shadow-sm">
+              {vis.label}
+            </span>
+            <span className={`px-2 py-1 rounded-full text-[9px] font-black shadow-sm ${r.isPureVeg ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
+              {r.isPureVeg ? "● VEG" : "VEG & NON-VEG"}
+            </span>
           </span>
           <button onClick={(e) => toggleFav(r.id, e)} className="absolute top-3 right-3 h-8 w-8 rounded-full bg-white/95 flex items-center justify-center shadow text-sm">
             {isFav ? "❤️" : "🤍"}
@@ -522,7 +537,7 @@ export default function App() {
   const cartCount = (cart?.items || []).reduce((s: number, ci: any) => s + ci.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-[#18181B] flex flex-col pb-24 md:pb-0">
+    <div className="min-h-screen bg-zinc-200/75 text-[#18181B] flex flex-col pb-24 md:pb-0">
       <SplashScreen />
       {toast && (
         <div className="fixed bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 z-[95] bg-[#18181B] text-[#FACC15] px-5 py-3 rounded-2xl text-xs font-extrabold shadow-2xl border border-[#FACC15]/40 max-w-[90vw] text-center">
@@ -531,16 +546,27 @@ export default function App() {
       )}
 
       {/* YELLOW + CHARCOAL GREY HERO & HEADER */}
-      <div className="bg-gradient-to-br from-[#FACC15] via-[#FDE047] to-[#EAB308] border-b border-zinc-200">
-        <header className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <div className="relative bg-gradient-to-br from-[#FACC15] via-[#FDE047] to-[#EAB308] border-b border-zinc-200 overflow-hidden">
+        {/* Decorative Side Food Photos (Desktop/Tablet) */}
+        <img
+          src="/hero-left.jpg"
+          alt="Fresh Indian food"
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+          className="hidden xl:block pointer-events-none select-none absolute left-0 bottom-0 h-[310px] w-auto object-contain opacity-95 drop-shadow-2xl rounded-tr-[3.5rem]"
+        />
+        <img
+          src="/hero-right.jpg"
+          alt="Pizza burger and cold coffee"
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+          className="hidden xl:block pointer-events-none select-none absolute right-0 bottom-0 h-[310px] w-auto object-contain opacity-95 drop-shadow-2xl rounded-tl-[3.5rem]"
+        />
+
+        <header className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
           <div className="cursor-pointer" onClick={() => { setSelectedCuisine(""); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
             <DineFastLogo size={40} subtitle="Food at Your Doorstep" />
           </div>
 
           <nav className="flex items-center gap-2 sm:gap-3 text-xs font-extrabold">
-            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="hidden md:inline px-3 py-2 rounded-xl text-[#18181B] hover:bg-zinc-900/10">
-              Dineout
-            </button>
             <button onClick={() => (token ? setShowMySubs(true) : setShowAuth(true))} className="hidden md:inline px-3 py-2 rounded-xl bg-zinc-900/10 hover:bg-zinc-900/20">
               My Plans ({mySubs.length})
             </button>
@@ -562,21 +588,22 @@ export default function App() {
           </nav>
         </header>
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-10 sm:pb-12 text-center space-y-5">
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-10 sm:pb-12 text-center space-y-5">
           <h1 className="text-2xl sm:text-5xl font-black leading-tight tracking-tight text-[#18181B]">
-            Order food, book Dineout tables &amp; subscribe daily meals in Indore.
+            Hot Food. Great Tables. Daily Meals. <br className="hidden sm:block" /> All in One Place.
           </h1>
 
-          {/* Editable Delivery Location + Search */}
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-[260px_1fr] gap-3">
-            <div className="bg-white rounded-2xl px-3.5 h-14 flex items-center gap-2 shadow-lg border border-zinc-200">
+          {/* Editable Delivery Location (High-contrast & Full Width) + Search */}
+          <div className="max-w-3xl mx-auto grid sm:grid-cols-[310px_1fr] gap-3">
+            <div className="bg-white rounded-2xl px-4 h-14 flex items-center gap-2.5 shadow-lg border-2 border-zinc-900/10">
               <button onClick={detectGpsLocation} title="Detect GPS location" className="text-lg shrink-0">📍</button>
               <input
                 list="indore-locations"
                 value={locationInput}
                 onChange={(e) => handleLocationChange(e.target.value)}
                 placeholder="Enter your delivery location"
-                className="w-full bg-transparent text-sm font-semibold focus:outline-none placeholder:text-zinc-400"
+                aria-label="Enter your delivery location"
+                className="w-full min-w-0 bg-transparent text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold"
               />
               <datalist id="indore-locations">
                 <option value="Vijay Nagar, Indore" />
@@ -585,52 +612,75 @@ export default function App() {
                 <option value="AB Road, Indore" />
               </datalist>
             </div>
-            <div className="bg-white rounded-2xl px-3.5 h-14 flex items-center gap-2 shadow-lg border border-zinc-200">
-              <span className="text-zinc-400">🔍</span>
+            <div className="bg-white rounded-2xl px-4 h-14 flex items-center gap-2 shadow-lg border-2 border-zinc-900/10">
+              <span className="text-zinc-600">🔍</span>
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search for restaurant, mess, item or more"
-                className="w-full bg-transparent text-sm font-medium focus:outline-none placeholder:text-zinc-400"
+                aria-label="Search for restaurant, mess, item or more"
+                className="w-full min-w-0 bg-transparent text-sm font-semibold text-[#18181B] focus:outline-none placeholder:text-zinc-500"
               />
-              <button onClick={() => setPureVeg((v) => !v)} className={`px-3 py-1.5 rounded-xl text-[11px] font-black border whitespace-nowrap ${pureVeg ? "bg-emerald-600 text-white border-emerald-600" : "bg-zinc-100 border-zinc-300 text-zinc-700"}`}>
-                ● VEG
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => setDietFilter((v) => (v === "VEG" ? "ALL" : "VEG"))}
+                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black border whitespace-nowrap ${dietFilter === "VEG" ? "bg-emerald-600 text-white border-emerald-600" : "bg-zinc-100 border-zinc-300 text-emerald-700"}`}
+                >
+                  ● VEG
+                </button>
+                <button
+                  onClick={() => setDietFilter((v) => (v === "NON_VEG" ? "ALL" : "NON_VEG"))}
+                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black border whitespace-nowrap ${dietFilter === "NON_VEG" ? "bg-rose-600 text-white border-rose-600" : "bg-zinc-100 border-zinc-300 text-rose-700"}`}
+                >
+                  ▲ NON-VEG
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* 3 Clean Hero Entry Cards (AI removed -> DINEOUT added!) */}
-          <div className="grid sm:grid-cols-3 gap-3.5 sm:gap-4 pt-2 text-left">
-            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-3xl p-5 shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col justify-between h-36">
+          {/* 4 Balanced Hero Cards: Dining, Tiffin/Mess/Cloud, Dineout, AI Food Assistant */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 text-left">
+            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-3xl p-5 shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
               <div>
-                <div className="text-base font-black text-[#18181B]">RESTAURANTS, CAFES &amp; HOTELS</div>
-                <div className="text-xs text-zinc-500 font-semibold">Fresh food delivery nearby</div>
+                <div className="text-sm font-black text-[#18181B] leading-snug">RESTAURANTS, CAFES &amp; HOTELS</div>
+                <div className="text-[11px] text-zinc-500 font-semibold mt-1">Fresh food delivery nearby</div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#18181B] text-[11px] font-extrabold">{diningVenues.length} Live</span>
-                <span className="text-3xl">🏨</span>
+              <div className="flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#18181B] text-[10px] font-extrabold">{diningVenues.length} Live</span>
+                <span className="text-2xl">🏨</span>
               </div>
             </button>
 
-            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36">
+            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
               <div>
-                <div className="text-base font-black text-[#FACC15]">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
-                <div className="text-xs text-zinc-300 font-semibold">Flexible meal plans</div>
+                <div className="text-sm font-black text-[#FACC15] leading-snug">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
+                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Flexible meal plans</div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[11px] font-extrabold">Monthly &amp; Yearly</span>
-                <span className="text-3xl">🍱</span>
+              <div className="flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Monthly &amp; Yearly</span>
+                <span className="text-2xl">🍱</span>
               </div>
             </button>
 
-            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36">
+            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
               <div>
-                <div className="text-base font-black text-white">DINEOUT</div>
-                <div className="text-xs text-zinc-300 font-semibold">Book tables at top spots</div>
+                <div className="text-sm font-black text-white leading-snug">DINEOUT</div>
+                <div className="text-[11px] text-zinc-300 font-semibold mt-1">Discover best restaurants on Dineout</div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[#FACC15] text-[11px] font-extrabold border border-white/20">Reserve Table</span>
-                <span className="text-3xl">🍽️</span>
+              <div className="flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[#FACC15] text-[10px] font-extrabold border border-white/20">Explore Tables</span>
+                <span className="text-2xl">🍽️</span>
+              </div>
+            </button>
+
+            <button onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }} className="bg-white rounded-3xl p-5 shadow-xl border-2 border-[#18181B] hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[152px]">
+              <div>
+                <div className="text-sm font-black text-[#18181B] leading-snug">AI FOOD ASSISTANT</div>
+                <div className="text-[11px] text-zinc-600 font-semibold mt-1">Smart food picks tailored to your budget &amp; cravings — type or speak!</div>
+              </div>
+              <div className="flex justify-between items-center pt-2">
+                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[10px] font-extrabold">Voice Enabled</span>
+                <span className="text-2xl">🎤</span>
               </div>
             </button>
           </div>
@@ -640,8 +690,15 @@ export default function App() {
       {/* MAIN CONTENT (Alternating White & Soft Grey Sections) */}
       <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-9 space-y-12 flex-1">
         {healthState !== "CHECKING" && healthState !== "OK" && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-bold text-amber-900">
-            {healthState === "DB_OFF" ? "Database offline — run SETUP_DATABASE.bat once to sync Neon PostgreSQL." : "Backend API (port 5000) offline — run START_DINEFAST.bat."}
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {healthState === "DB_OFF"
+                ? "Database waking up or offline — wait a moment or run SETUP_DATABASE.bat."
+                : "Backend API (port 5000) is starting or offline — run START_DINEFAST.bat."}
+            </span>
+            <button onClick={loadHome} className="px-3 py-1.5 rounded-xl bg-[#18181B] text-[#FACC15] text-[11px] font-black">
+              Retry Now ↻
+            </button>
           </div>
         )}
 
@@ -681,7 +738,7 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-black">Restaurants, Cafes &amp; Hotels</h2>
-              <p className="text-xs text-zinc-500">Top dining spots delivering across Indore</p>
+              <p className="text-xs text-zinc-500">Top dining spots delivering straight to your door</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {(["ALL", "RESTAURANT", "CAFE", "HOTEL"] as const).map((f) => (
@@ -720,7 +777,80 @@ export default function App() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{subVenues.map(renderCard)}</div>
           )}
 
+          {/* Mode Toggle: Daily Thalis & Meals vs Monthly/Yearly Subscriptions */}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {(
+              [
+                { key: "BOTH", label: "All (Daily Thalis + Plans)" },
+                { key: "DAILY", label: "🍛 Daily Thalis & Meals" },
+                { key: "PLANS", label: "📅 Monthly & Yearly Subscriptions" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.key}
+                onClick={() => setSubsViewMode(m.key)}
+                className={`px-4 py-2 rounded-full text-xs font-extrabold border transition ${
+                  subsViewMode === m.key
+                    ? "bg-[#18181B] text-[#FACC15] border-[#18181B]"
+                    : "bg-white text-zinc-700 border-zinc-300 hover:border-[#FACC15]"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Daily Thalis & One-Time Meals Grid */}
+          {(subsViewMode === "BOTH" || subsViewMode === "DAILY") && (
+            <div className="bg-white border border-zinc-200 rounded-3xl p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-black text-base text-[#18181B]">🍛 Today&apos;s Daily Thalis, Tiffins &amp; Bowls</h3>
+                  <p className="text-[11px] text-zinc-500">Order a single fresh meal today — no subscription required</p>
+                </div>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {subVenues
+                  .flatMap((v) =>
+                    (v.menuItems || []).map((item: any) => ({
+                      ...item,
+                      venueName: v.name,
+                      venueArea: v.area,
+                      venueId: v.id,
+                    })),
+                  )
+                  .map((item: any) => (
+                    <div
+                      key={item.id}
+                      className="border border-zinc-200 bg-zinc-50 rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-[#FACC15] transition"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-black">
+                          <span className={item.isVeg ? "text-emerald-700" : "text-rose-700"}>
+                            {item.isVeg ? "● VEG" : "▲ NON-VEG"}
+                          </span>
+                          <span className="text-zinc-500 truncate">{item.venueName}</span>
+                        </div>
+                        <div className="font-black text-sm text-[#18181B]">{item.name}</div>
+                        <p className="text-[11px] text-zinc-500 line-clamp-2">{item.description}</p>
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-zinc-200">
+                        <span className="text-base font-black text-[#18181B]">₹{item.discountPrice ?? item.price}</span>
+                        <button
+                          onClick={() => addToCart(item.id)}
+                          className="px-4 py-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black"
+                        >
+                          ADD +
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
           {/* Monthly & Yearly Plans */}
+          {(subsViewMode === "BOTH" || subsViewMode === "PLANS") && (
           <div className="bg-[#18181B] text-white rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-black text-base text-[#FACC15]">Monthly &amp; Yearly Meal Plans</h3>
@@ -751,14 +881,15 @@ export default function App() {
                 ))}
             </div>
           </div>
+          )}
         </section>
 
-        {/* SECTION C: DINEOUT (Table Reservations) */}
+        {/* SECTION C: DINEOUT (Discover best restaurants on Dineout) */}
         <section ref={dineoutRef} className="space-y-5 bg-white border border-zinc-200 rounded-3xl p-5 sm:p-7 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black">🍽️ Dineout — Book a Table in Indore</h2>
-              <p className="text-xs text-zinc-500">Reserve tables at verified Restaurants, Cafes &amp; Hotels</p>
+              <h2 className="text-xl sm:text-2xl font-black">Discover best restaurants on Dineout</h2>
+              <p className="text-xs text-zinc-500">Handpicked dining favourites near you</p>
             </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -972,13 +1103,40 @@ export default function App() {
                 ))}
               </div>
             )}
-            <button onClick={() => setMenuVegOnly((v) => !v)} className={`px-3 py-1 rounded-full text-xs font-bold border ${menuVegOnly ? "bg-emerald-600 text-white" : ""}`}>● Veg Only</button>
+            <div className="flex flex-wrap gap-2">
+              {(["ALL", "VEG", "NON_VEG"] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setMenuDietFilter(d)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                    menuDietFilter === d
+                      ? d === "VEG"
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : d === "NON_VEG"
+                          ? "bg-rose-600 text-white border-rose-600"
+                          : "bg-[#18181B] text-[#FACC15] border-[#18181B]"
+                      : "border-zinc-300 text-zinc-700"
+                  }`}
+                >
+                  {d === "ALL" ? "All (Veg & Non-Veg)" : d === "VEG" ? "● Veg Only" : "▲ Non-Veg Only"}
+                </button>
+              ))}
+            </div>
             {(selectedRest.menuCategories || []).map((cat: any) => (
               <div key={cat.id} className="space-y-2.5">
                 <h3 className="font-black text-base border-b pb-1">{cat.name}</h3>
-                {(cat.items || []).filter((i: any) => !menuVegOnly || i.isVeg).map((item: any) => (
+                {(cat.items || [])
+                  .filter((i: any) => menuDietFilter === "ALL" || (menuDietFilter === "VEG" ? i.isVeg : !i.isVeg))
+                  .map((item: any) => (
                   <div key={item.id} className="flex justify-between items-center gap-3 pb-3 border-b border-zinc-100">
                     <div>
+                      <div className="text-[10px] font-black mb-0.5">
+                        {item.isVeg ? (
+                          <span className="text-emerald-700">● VEG</span>
+                        ) : (
+                          <span className="text-rose-700">▲ NON-VEG</span>
+                        )}
+                      </div>
                       <div className="font-extrabold text-sm">{item.name}</div>
                       <div className="font-bold text-sm">₹{item.discountPrice || item.price}</div>
                       <p className="text-xs text-zinc-500">{item.description}</p>

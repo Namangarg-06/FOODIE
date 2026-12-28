@@ -23,40 +23,84 @@ body {
   scrollbar-width: none;
 }
 
-@keyframes dfLogoPop {
-  0% { transform: scale(0.45) rotate(-12deg); opacity: 0; }
-  60% { transform: scale(1.08) rotate(2deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+/* Luxury Cinema Splash Animations */
+@keyframes dfEmberRise {
+  0% { transform: translateY(30px) scale(0.4); opacity: 0; }
+  45% { opacity: 0.85; }
+  100% { transform: translateY(-160px) scale(1.1); opacity: 0; }
 }
 
-@keyframes dfRingPulse {
-  0% { transform: scale(0.85); opacity: 0.7; }
-  70% { transform: scale(1.28); opacity: 0; }
-  100% { transform: scale(1.28); opacity: 0; }
+@keyframes dfSpotSweep {
+  0% { transform: translateX(-120%) rotate(-16deg); opacity: 0; }
+  45% { opacity: 0.3; }
+  100% { transform: translateX(150%) rotate(-16deg); opacity: 0; }
 }
 
-@keyframes dfFadeUp {
-  0% { transform: translateY(18px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
+@keyframes dfShimmer {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
 }
 
-@keyframes dfProgress {
+@keyframes dfFlame {
+  0%, 100% { transform: scaleY(0.85) translateY(0); opacity: 0.85; }
+  50% { transform: scaleY(1.22) translateY(-3px); opacity: 1; }
+}
+
+@keyframes dfWokTilt {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  42% { transform: rotate(-15deg) translateY(-12px); }
+  66% { transform: rotate(4deg) translateY(3px); }
+}
+
+@keyframes dfNoodleToss {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  44% { transform: translateY(-54px) rotate(-16deg); }
+  76% { transform: translateY(-10px) rotate(7deg); }
+}
+
+@keyframes dfLayerDrop {
+  0% { transform: translateY(-115px) scale(0.92); opacity: 0; }
+  68% { transform: translateY(7px) scale(1.03); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes dfPour {
+  0% { transform: scaleY(0); opacity: 0.25; }
+  35%, 80% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(0); opacity: 0; }
+}
+
+@keyframes dfCocoaFall {
+  0% { transform: translateY(-48px) scale(0.7); opacity: 0; }
+  45% { opacity: 0.95; }
+  100% { transform: translateY(52px) scale(1.1); opacity: 0; }
+}
+
+@keyframes dfSteam {
+  0% { transform: translateY(8px) scale(0.5); opacity: 0; }
+  50% { opacity: 0.65; }
+  100% { transform: translateY(-34px) scale(1.35); opacity: 0; }
+}
+
+@keyframes dfStageIn {
+  0% { transform: scale(0.9) translateY(16px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes dfBarFill {
   0% { width: 0%; }
   100% { width: 100%; }
 }
 
-.df-logo-pop {
-  animation: dfLogoPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.df-ring-pulse {
-  animation: dfRingPulse 1.5s ease-out infinite;
-}
-
-.df-fade-up {
-  animation: dfFadeUp 0.65s ease-out 0.22s both;
-}
-
-.df-progress-fill {
-  animation: dfProgress 1.7s ease-out forwards;
-}
+.df-ember { animation: dfEmberRise var(--dur, 3.2s) ease-out var(--delay, 0s) infinite; }
+.df-spot-sweep { animation: dfSpotSweep 2.6s ease-in-out infinite; }
+.df-shimmer { animation: dfShimmer 2.4s ease-in-out infinite; }
+.df-flame { transform-origin: center bottom; animation: dfFlame 0.55s ease-in-out infinite; }
+.df-wok-tilt { transform-origin: right center; animation: dfWokTilt 1.65s ease-in-out infinite; }
+.df-noodle-toss { animation: dfNoodleToss 1.65s ease-in-out infinite; }
+.df-layer-drop { animation: dfLayerDrop 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both; }
+.df-pour-stream { transform-origin: top center; animation: dfPour 1.9s ease-in-out infinite; }
+.df-cocoa-dot { animation: dfCocoaFall 1.55s ease-in var(--d, 0s) infinite; }
+.df-steam { animation: dfSteam 1.3s ease-out var(--d, 0s) infinite; }
+.df-stage-in { animation: dfStageIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.df-bar-fill { animation: dfBarFill 2.8s linear forwards; }

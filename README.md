@@ -1,6 +1,6 @@
 # DINE FAST — Food at Your Doorstep
 
-Complete Swiggy-style multi-vendor food delivery platform built for **Indore, Madhya Pradesh (INR)** using original branding, layouts, and code.
+Complete multi-vendor food delivery platform built for **India (INR)** — Restaurants, Cafes, Hotels, Dineout, Tiffin Services, Mess & Cloud Kitchens using original branding, layouts, and code.
 
 ## Connected Products
 

@@ -4,7 +4,7 @@ export const swaggerSpec = {
     title: "DINE FAST API",
     version: "1.0.0",
     description:
-      "Complete Swiggy-style multi-vendor food delivery API for Customer App, Restaurant Panel, Delivery Partner App & Super Admin Panel (Indore, INR).",
+      "Complete multi-vendor food delivery API for Customer App, Restaurant Panel, Delivery Partner App & Super Admin Panel (India, INR).",
   },
   servers: [{ url: "/api/v1", description: "Version 1 REST API" }],
   components: {

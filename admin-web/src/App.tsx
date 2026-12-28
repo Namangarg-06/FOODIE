@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
 import { SplashScreen } from "./components/SplashScreen";
+import { DineFastLogo } from "./components/DineFastLogo";
 
 type Tab = "DASHBOARD" | "REPORTS" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUSTOMERS" | "MARKETING" | "SUPPORT" | "SETTLEMENTS" | "FRAUD" | "AUDIT" | "CONFIG";
 
@@ -92,7 +93,14 @@ export default function App() {
         });
       }
     } catch (err: any) {
-      setErrorMsg(err.message);
+      const msg = String(err?.message || "");
+      if (msg.toLowerCase().includes("token") || msg.toLowerCase().includes("unauthorized") || msg.includes("401")) {
+        clearTokens();
+        setToken(null);
+        setAuthError("Session expired — please sign in again.");
+        return;
+      }
+      setErrorMsg(msg);
     }
   };
 
@@ -142,7 +150,14 @@ export default function App() {
       showToast("Razorpay Route account saved");
       await loadAll();
     } catch (err: any) {
-      setErrorMsg(err.message);
+      const msg = String(err?.message || "");
+      if (msg.toLowerCase().includes("token") || msg.toLowerCase().includes("unauthorized") || msg.includes("401")) {
+        clearTokens();
+        setToken(null);
+        setAuthError("Session expired — please sign in again.");
+        return;
+      }
+      setErrorMsg(msg);
     }
   };
 
@@ -156,7 +171,14 @@ export default function App() {
       );
       await loadAll();
     } catch (err: any) {
-      setErrorMsg(err.message);
+      const msg = String(err?.message || "");
+      if (msg.toLowerCase().includes("token") || msg.toLowerCase().includes("unauthorized") || msg.includes("401")) {
+        clearTokens();
+        setToken(null);
+        setAuthError("Session expired — please sign in again.");
+        return;
+      }
+      setErrorMsg(msg);
     }
   };
 
@@ -177,7 +199,14 @@ export default function App() {
       setUtrDraft((prev) => ({ ...prev, [settlementId]: "" }));
       await loadAll();
     } catch (err: any) {
-      setErrorMsg(err.message);
+      const msg = String(err?.message || "");
+      if (msg.toLowerCase().includes("token") || msg.toLowerCase().includes("unauthorized") || msg.includes("401")) {
+        clearTokens();
+        setToken(null);
+        setAuthError("Session expired — please sign in again.");
+        return;
+      }
+      setErrorMsg(msg);
     }
   };
 
@@ -245,15 +274,11 @@ export default function App() {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-orange-950">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700">
         <SplashScreen subtitle="Super Admin Panel" />
         <form onSubmit={handleLogin} className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-[#FACC15] text-[#0F172A] font-black text-xl flex items-center justify-center">D</div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">DINE FAST Admin</h1>
-              <p className="text-xs text-slate-500">Super Admin Command Center • Indore</p>
-            </div>
+          <div className="flex items-center justify-center">
+            <DineFastLogo size={46} subtitle="Super Admin • India" />
           </div>
           {healthState !== "CHECKING" && healthState !== "OK" && (
             <div className="bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded-xl p-3 font-medium">
@@ -273,23 +298,17 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <SplashScreen subtitle="Super Admin Panel" />
-      {toast && <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">{toast}</div>}
-      <header className="bg-slate-900 text-white sticky top-0 z-20">
+    <div className="min-h-screen bg-zinc-200/80">
+      <SplashScreen subtitle="Super Admin Panel • India" />
+      {toast && <div className="fixed top-4 right-4 z-50 bg-slate-900 text-[#FACC15] px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">{toast}</div>}
+      <header className="bg-[#18181B] text-white sticky top-0 z-20 border-b border-zinc-700 shadow-md">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#FACC15] text-[#0F172A] font-black flex items-center justify-center">D</div>
-            <div>
-              <div className="font-black text-sm">DINE FAST — Super Admin</div>
-              <div className="text-[10px] text-slate-400">Indore Operations &amp; Revenue Control</div>
-            </div>
-          </div>
+          <DineFastLogo dark size={38} subtitle="Pan-India Operations & Revenue Control" />
           <div className="flex items-center gap-2">
-            <button onClick={toggleGlobalOrders} className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${dash?.config?.ordersEnabled ? "bg-emerald-600" : "bg-rose-600"}`}>
-              {dash?.config?.ordersEnabled ? "● Orders LIVE" : "■ Orders PAUSED"}
+            <button onClick={toggleGlobalOrders} disabled={!dash} className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${!dash ? "bg-zinc-700 text-zinc-300" : dash.config?.ordersEnabled ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
+              {!dash ? "Connecting..." : dash.config?.ordersEnabled ? "● Orders LIVE" : "■ Orders PAUSED"}
             </button>
-            <button onClick={() => { clearTokens(); setToken(null); }} className="px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold">Logout</button>
+            <button onClick={() => { clearTokens(); setToken(null); }} className="px-3 py-1.5 rounded-xl border border-zinc-600 text-xs font-bold hover:bg-zinc-800">Logout</button>
           </div>
         </div>
       </header>
@@ -394,7 +413,7 @@ export default function App() {
                 ))}
               </div>
               <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
-                <h3 className="font-black text-sm">Indore Area Breakdown</h3>
+                <h3 className="font-black text-sm">City / Area Breakdown</h3>
                 {(report.byArea || []).length === 0 ? (
                   <div className="text-slate-400 py-4 text-center">No delivered orders yet.</div>
                 ) : (

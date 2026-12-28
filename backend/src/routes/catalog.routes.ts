@@ -17,7 +17,22 @@ router.get("/home", async (req, res, next) => {
           approvalStatus: "APPROVED",
           ...(area && area !== "ALL" ? { area: { equals: area, mode: "insensitive" } } : {}),
         },
-        include: { mealPlans: { where: { isActive: true }, orderBy: { price: "asc" } } },
+        include: {
+          mealPlans: { where: { isActive: true }, orderBy: { price: "asc" } },
+          menuItems: {
+            where: { isAvailable: true },
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              price: true,
+              discountPrice: true,
+              isVeg: true,
+              isBestseller: true,
+            },
+            take: 6,
+          },
+        },
         orderBy: [{ isOpen: "desc" }, { avgRating: "desc" }],
         take: 40,
       }),

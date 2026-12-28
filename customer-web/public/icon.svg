@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stopColor="#0F0F12" />
+      <stop offset="0.55" stopColor="#27272A" />
+      <stop offset="1" stopColor="#18181B" />
+    </linearGradient>
+    <linearGradient id="gold" x1="24" y1="24" x2="104" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stopColor="#FEF08A" />
+      <stop offset="0.5" stopColor="#FACC15" />
+      <stop offset="1" stopColor="#CA8A04" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#bg)" />
+  <rect x="6" y="6" width="116" height="116" rx="25" stroke="url(#gold)" strokeWidth="5.5" />
+  <path d="M10 54h16M8 68h20M14 82h12" stroke="#E4E4E7" strokeWidth="5" strokeLinecap="round" opacity="0.85" />
+  <path d="M26 91h80" stroke="url(#gold)" strokeWidth="8.5" strokeLinecap="round" />
+  <circle cx="68" cy="31" r="7.2" fill="url(#gold)" />
+  <path d="M35 83c0-22 14.8-40 33-40s33 18 33 40H35z" fill="url(#gold)" />
+  <path d="M46 66c3-9 9.5-15 17-17" stroke="#FFFBEB" strokeWidth="4.4" strokeLinecap="round" opacity="0.7" />
+  <path d="M59 57v26M68 57v12c0 4-4 6.8-9 6.8M78 57l-6.4 13.6h8L74 83" stroke="#18181B" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+</svg>

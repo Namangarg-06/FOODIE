@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
 import { SplashScreen } from "./components/SplashScreen";
+import { DineFastLogo } from "./components/DineFastLogo";
 
 type Tab = "ORDERS" | "MENU" | "ANALYTICS" | "COUPONS" | "REVIEWS" | "PROFILE";
 
@@ -66,7 +67,14 @@ export default function App() {
         setAnalytics(ana);
       }
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to load partner data");
+      const msg = String(err?.message || "");
+      if (msg.toLowerCase().includes("token") || msg.toLowerCase().includes("unauthorized") || msg.includes("401")) {
+        clearTokens();
+        setToken(null);
+        setAuthError("Session expired — please sign in again.");
+        return;
+      }
+      setErrorMsg(msg || "Failed to load partner data");
     }
   };
 
@@ -252,12 +260,8 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-orange-50 via-white to-slate-100">
         <SplashScreen subtitle="Restaurant Partner Panel" />
         <form onSubmit={handleLogin} className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-xl space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-[#FACC15] text-[#0F172A] font-black text-xl flex items-center justify-center">D</div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">DINE FAST</h1>
-              <p className="text-xs text-slate-500">Restaurant Partner Panel • Food at Your Doorstep.</p>
-            </div>
+          <div className="flex items-center justify-center">
+            <DineFastLogo size={46} subtitle="Restaurant Partner • India" />
           </div>
           {healthState !== "CHECKING" && healthState !== "OK" && (
             <div className="bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded-xl p-3 font-medium">
@@ -281,18 +285,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <SplashScreen subtitle="Restaurant Partner Panel" />
-      {toast && <div className="fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">{toast}</div>}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div className="min-h-screen bg-zinc-200/80">
+      <SplashScreen subtitle="Restaurant Partner Panel • India" />
+      {toast && <div className="fixed top-4 right-4 z-50 bg-[#18181B] text-[#FACC15] px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">{toast}</div>}
+      <header className="bg-[#18181B] text-white border-b border-zinc-700 sticky top-0 z-20 shadow-md">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#FACC15] text-[#0F172A] font-black flex items-center justify-center">D</div>
-            <div>
-              <div className="font-black text-sm text-slate-900">{restaurant?.name || "Restaurant Partner"}</div>
-              <div className="text-[11px] text-slate-500">{restaurant?.area || "Indore"} • Status: {restaurant?.approvalStatus || "LOADING"}</div>
-            </div>
-          </div>
+          <DineFastLogo dark size={38} subtitle={restaurant?.name || "Restaurant Partner"} />
           <div className="flex items-center gap-2">
             {restaurant && (
               <button onClick={toggleOpen} className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${restaurant.isOpen ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"}`}>

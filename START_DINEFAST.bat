@@ -72,7 +72,7 @@ node "node_modules\prisma\build\index.js" generate
 cd /d "%~dp0"
 
 :START_SERVERS
-if exist "backend\node_modules\tsx\dist\cli.mjs" start "DINE FAST API (5000)" /D "%~dp0backend" node "node_modules\tsx\dist\cli.mjs" src/index.ts
+if exist "backend\node_modules\tsx\dist\cli.mjs" start "DINE FAST API (5000)" /D "%~dp0backend" cmd /k node "node_modules\tsx\dist\cli.mjs" src/index.ts
 if exist "customer-web\node_modules\vite\bin\vite.js" start "DINE FAST Customer (5175)" /D "%~dp0customer-web" node "node_modules\vite\bin\vite.js" --port 5175
 if exist "restaurant-web\node_modules\vite\bin\vite.js" start "DINE FAST Restaurant (5173)" /D "%~dp0restaurant-web" node "node_modules\vite\bin\vite.js" --port 5173
 if exist "admin-web\node_modules\vite\bin\vite.js" start "DINE FAST Admin (5174)" /D "%~dp0admin-web" node "node_modules\vite\bin\vite.js" --port 5174
