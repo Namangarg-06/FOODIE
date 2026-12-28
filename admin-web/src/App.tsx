@@ -4,7 +4,7 @@ import { apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "
 import { SplashScreen } from "./components/SplashScreen";
 import { DineFastLogo } from "./components/DineFastLogo";
 
-type Tab = "DASHBOARD" | "REPORTS" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUSTOMERS" | "MARKETING" | "SUPPORT" | "SETTLEMENTS" | "FRAUD" | "AUDIT" | "CONFIG";
+type Tab = "DASHBOARD" | "REPORTS" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUSTOMERS" | "CITIES" | "MARKETING" | "SUPPORT" | "SETTLEMENTS" | "FRAUD" | "AUDIT" | "CONFIG";
 
 export default function App() {
   const [token, setToken] = useState<string | null>(getAccessToken());
@@ -35,6 +35,14 @@ export default function App() {
   const [fraudFlags, setFraudFlags] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [report, setReport] = useState<any>(null);
+  const [cities, setCities] = useState<any[]>([]);
+  const [cityName, setCityName] = useState("");
+  const [cityState, setCityState] = useState("");
+  const [zoneCityId, setZoneCityId] = useState("");
+  const [zoneName, setZoneName] = useState("");
+  const [zonePincode, setZonePincode] = useState("");
+  const [zoneFee, setZoneFee] = useState("29");
+  const [zoneMinOrder, setZoneMinOrder] = useState("99");
   const [assignChoice, setAssignChoice] = useState<Record<string, string>>({});
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({});
   const [utrDraft, setUtrDraft] = useState<Record<string, string>>({});
@@ -56,7 +64,7 @@ export default function App() {
   const loadAll = async () => {
     try {
       setErrorMsg("");
-      const [d, o, r, ri, u, c, b, t, st, ff, al, rp] = await Promise.all([
+      const [d, o, r, ri, u, c, b, t, st, ff, al, rp, ct] = await Promise.all([
         apiRequest("/admin/dashboard"),
         apiRequest("/admin/orders"),
         apiRequest("/admin/restaurants"),
@@ -69,6 +77,7 @@ export default function App() {
         apiRequest("/admin/fraud-flags"),
         apiRequest("/admin/audit-logs"),
         apiRequest("/admin/reports"),
+        apiRequest("/admin/cities"),
       ]);
       setDash(d);
       setOrders(o);
@@ -82,6 +91,8 @@ export default function App() {
       setFraudFlags(ff);
       setAuditLogs(al);
       setReport(rp);
+      setCities(ct || []);
+      if (ct?.length && !zoneCityId) setZoneCityId(ct[0].id);
       if (d?.config) {
         setCfg({
           deliveryFee: Number(d.config.deliveryFee),
@@ -272,6 +283,56 @@ export default function App() {
     await loadAll();
   };
 
+  const addCity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cityName.trim() || !cityState.trim()) return;
+    await apiRequest("/admin/cities", {
+      method: "POST",
+      body: JSON.stringify({ name: cityName.trim(), state: cityState.trim() }),
+    });
+    setCityName("");
+    setCityState("");
+    showToast("City added / activated");
+    await loadAll();
+  };
+
+  const toggleCity = async (id: string, isActive: boolean) => {
+    await apiRequest(`/admin/cities/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive: !isActive }),
+    });
+    showToast(isActive ? "City paused" : "City activated");
+    await loadAll();
+  };
+
+  const addZone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!zoneCityId || !zoneName.trim()) return;
+    await apiRequest("/admin/zones", {
+      method: "POST",
+      body: JSON.stringify({
+        cityId: zoneCityId,
+        name: zoneName.trim(),
+        pincode: zonePincode.trim() || undefined,
+        deliveryFee: Number(zoneFee) || 29,
+        minOrder: Number(zoneMinOrder) || 99,
+      }),
+    });
+    setZoneName("");
+    setZonePincode("");
+    showToast("Delivery zone added");
+    await loadAll();
+  };
+
+  const toggleZone = async (id: string, isActive: boolean) => {
+    await apiRequest(`/admin/zones/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive: !isActive }),
+    });
+    showToast(isActive ? "Zone paused" : "Zone activated");
+    await loadAll();
+  };
+
   if (!token) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700">
@@ -317,7 +378,7 @@ export default function App() {
         {errorMsg && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs">{errorMsg}</div>}
 
         <div className="flex flex-wrap gap-2">
-          {(["DASHBOARD", "REPORTS", "ORDERS", "RESTAURANTS", "RIDERS", "CUSTOMERS", "MARKETING", "SUPPORT", "SETTLEMENTS", "FRAUD", "AUDIT", "CONFIG"] as Tab[]).map((t) => (
+          {(["DASHBOARD", "REPORTS", "ORDERS", "RESTAURANTS", "RIDERS", "CUSTOMERS", "CITIES", "MARKETING", "SUPPORT", "SETTLEMENTS", "FRAUD", "AUDIT", "CONFIG"] as Tab[]).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-xl text-xs font-black transition ${tab === t ? "bg-[#FACC15] text-[#0F172A] shadow-sm" : "bg-white border border-slate-200 text-slate-700 hover:border-yellow-400"}`}>
               {t}
             </button>
@@ -654,6 +715,69 @@ export default function App() {
                 <span className="text-slate-400">{new Date(a.createdAt).toLocaleString()}</span>
               </div>
             ))}
+          </div>
+        )}
+
+        {tab === "CITIES" && (
+          <div className="space-y-5 text-xs">
+            <div className="grid md:grid-cols-2 gap-4">
+              <form onSubmit={addCity} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+                <h3 className="font-black text-sm">Add New City (All India)</h3>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <input value={cityName} onChange={(e) => setCityName(e.target.value)} required placeholder="City Name (e.g. Nagpur)" className="border rounded-xl px-3 py-2" />
+                  <input value={cityState} onChange={(e) => setCityState(e.target.value)} required placeholder="State (e.g. Maharashtra)" className="border rounded-xl px-3 py-2" />
+                </div>
+                <button className="px-4 py-2 rounded-xl bg-[#FACC15] text-[#0F172A] font-black">+ Add City</button>
+              </form>
+
+              <form onSubmit={addZone} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+                <h3 className="font-black text-sm">Add Delivery Zone</h3>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <select value={zoneCityId} onChange={(e) => setZoneCityId(e.target.value)} required className="border rounded-xl px-3 py-2">
+                    <option value="">Select City</option>
+                    {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <input value={zoneName} onChange={(e) => setZoneName(e.target.value)} required placeholder="Area / Zone Name" className="border rounded-xl px-3 py-2" />
+                  <input value={zonePincode} onChange={(e) => setZonePincode(e.target.value)} placeholder="Pincode (optional)" className="border rounded-xl px-3 py-2" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input type="number" value={zoneFee} onChange={(e) => setZoneFee(e.target.value)} placeholder="Fee ₹" className="border rounded-xl px-3 py-2" />
+                    <input type="number" value={zoneMinOrder} onChange={(e) => setZoneMinOrder(e.target.value)} placeholder="Min ₹" className="border rounded-xl px-3 py-2" />
+                  </div>
+                </div>
+                <button className="px-4 py-2 rounded-xl bg-slate-900 text-[#FACC15] font-black">+ Add Zone</button>
+              </form>
+            </div>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {cities.map((c) => (
+                <div key={c.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-black text-sm">{c.name}</div>
+                      <div className="text-[11px] text-slate-500">{c.state} • {(c.zones || []).length} zones</div>
+                    </div>
+                    <button
+                      onClick={() => toggleCity(c.id, c.isActive)}
+                      className={`px-2.5 py-1 rounded-lg font-bold text-[10px] ${c.isActive ? "bg-emerald-100 text-emerald-800" : "bg-zinc-200 text-zinc-600"}`}
+                    >
+                      {c.isActive ? "ACTIVE" : "PAUSED"}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(c.zones || []).map((z: any) => (
+                      <button
+                        key={z.id}
+                        onClick={() => toggleZone(z.id, z.isActive)}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${z.isActive ? "bg-yellow-50 border-yellow-300 text-slate-900" : "bg-zinc-100 border-zinc-200 text-zinc-400 line-through"}`}
+                        title="Click to pause/activate zone"
+                      >
+                        {z.name}{z.pincode ? ` (${z.pincode})` : ""}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

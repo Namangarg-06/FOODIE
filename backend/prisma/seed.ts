@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding DINE FAST (Indore, Madhya Pradesh)...");
+  console.log("Seeding DINE FAST (Pan-India cities & Indore starter venues)...");
 
   await prisma.platformConfig.upsert({
     where: { id: "default" },
@@ -12,7 +12,7 @@ async function main() {
     create: {
       id: "default",
       ordersEnabled: true,
-      bannerMessage: "Welcome to DINE FAST Indore! Use code DINE50 for ₹50 OFF above ₹199.",
+      bannerMessage: "Welcome to DINE FAST! Use code DINE50 for ₹50 OFF above ₹199.",
       defaultCommission: 18,
       deliveryFee: 29,
       platformFee: 6,
@@ -76,6 +76,163 @@ async function main() {
       isActive: true,
     },
   });
+
+  // Pan-India cities & key delivery zones
+  const indiaCities = [
+    {
+      name: "Indore",
+      state: "Madhya Pradesh",
+      zones: [
+        { name: "AB Road", pincode: "452001", lat: 22.7196, lng: 75.8577 },
+        { name: "Rajwada", pincode: "452002", lat: 22.7185, lng: 75.8551 },
+        { name: "Rau", pincode: "453331", lat: 22.6335, lng: 75.8027 },
+      ],
+    },
+    {
+      name: "Mumbai",
+      state: "Maharashtra",
+      zones: [
+        { name: "Andheri West", pincode: "400053", lat: 19.1197, lng: 72.8464 },
+        { name: "Bandra", pincode: "400050", lat: 19.0596, lng: 72.8295 },
+        { name: "Powai", pincode: "400076", lat: 19.1176, lng: 72.9060 },
+      ],
+    },
+    {
+      name: "Delhi",
+      state: "Delhi NCR",
+      zones: [
+        { name: "Connaught Place", pincode: "110001", lat: 28.6315, lng: 77.2167 },
+        { name: "Saket", pincode: "110017", lat: 28.5245, lng: 77.2066 },
+        { name: "Rohini", pincode: "110085", lat: 28.7495, lng: 77.0565 },
+      ],
+    },
+    {
+      name: "Bengaluru",
+      state: "Karnataka",
+      zones: [
+        { name: "Koramangala", pincode: "560034", lat: 12.9352, lng: 77.6245 },
+        { name: "Indiranagar", pincode: "560038", lat: 12.9784, lng: 77.6408 },
+        { name: "HSR Layout", pincode: "560102", lat: 12.9121, lng: 77.6446 },
+      ],
+    },
+    {
+      name: "Hyderabad",
+      state: "Telangana",
+      zones: [
+        { name: "Banjara Hills", pincode: "500034", lat: 17.4156, lng: 78.4347 },
+        { name: "Madhapur", pincode: "500081", lat: 17.4483, lng: 78.3915 },
+        { name: "Jubilee Hills", pincode: "500033", lat: 17.4319, lng: 78.4073 },
+      ],
+    },
+    {
+      name: "Pune",
+      state: "Maharashtra",
+      zones: [
+        { name: "Koregaon Park", pincode: "411001", lat: 18.5362, lng: 73.8939 },
+        { name: "Hinjewadi", pincode: "411057", lat: 18.5913, lng: 73.7389 },
+        { name: "Kothrud", pincode: "411038", lat: 18.5074, lng: 73.8077 },
+      ],
+    },
+    {
+      name: "Jaipur",
+      state: "Rajasthan",
+      zones: [
+        { name: "Malviya Nagar", pincode: "302017", lat: 26.8549, lng: 75.8243 },
+        { name: "Vaishali Nagar", pincode: "302021", lat: 26.9124, lng: 75.7430 },
+        { name: "C-Scheme", pincode: "302001", lat: 26.9049, lng: 75.8007 },
+      ],
+    },
+    {
+      name: "Ahmedabad",
+      state: "Gujarat",
+      zones: [
+        { name: "Navrangpura", pincode: "380009", lat: 23.0365, lng: 72.5611 },
+        { name: "Satellite", pincode: "380015", lat: 23.0300, lng: 72.5177 },
+        { name: "Prahlad Nagar", pincode: "380015", lat: 23.0120, lng: 72.5076 },
+      ],
+    },
+    {
+      name: "Bhopal",
+      state: "Madhya Pradesh",
+      zones: [
+        { name: "MP Nagar", pincode: "462011", lat: 23.2332, lng: 77.4343 },
+        { name: "Arera Colony", pincode: "462016", lat: 23.2156, lng: 77.4304 },
+      ],
+    },
+    {
+      name: "Kolkata",
+      state: "West Bengal",
+      zones: [
+        { name: "Park Street", pincode: "700016", lat: 22.5519, lng: 88.3526 },
+        { name: "Salt Lake", pincode: "700091", lat: 22.5867, lng: 88.4171 },
+      ],
+    },
+    {
+      name: "Chennai",
+      state: "Tamil Nadu",
+      zones: [
+        { name: "T. Nagar", pincode: "600017", lat: 13.0418, lng: 80.2341 },
+        { name: "Adyar", pincode: "600020", lat: 13.0012, lng: 80.2565 },
+      ],
+    },
+    {
+      name: "Lucknow",
+      state: "Uttar Pradesh",
+      zones: [
+        { name: "Gomti Nagar", pincode: "226010", lat: 26.8467, lng: 80.9462 },
+        { name: "Hazratganj", pincode: "226001", lat: 26.8467, lng: 80.9462 },
+      ],
+    },
+    {
+      name: "Chandigarh",
+      state: "Chandigarh",
+      zones: [
+        { name: "Sector 17", pincode: "160017", lat: 30.7415, lng: 76.7821 },
+        { name: "Sector 35", pincode: "160022", lat: 30.7228, lng: 76.7595 },
+      ],
+    },
+    {
+      name: "Surat",
+      state: "Gujarat",
+      zones: [
+        { name: "Vesu", pincode: "395007", lat: 21.1418, lng: 72.7709 },
+        { name: "Adajan", pincode: "395009", lat: 21.1959, lng: 72.7933 },
+      ],
+    },
+    {
+      name: "Ujjain",
+      state: "Madhya Pradesh",
+      zones: [
+        { name: "Freeganj", pincode: "456010", lat: 23.1765, lng: 75.7885 },
+        { name: "Nanakheda", pincode: "456010", lat: 23.1558, lng: 75.7894 },
+      ],
+    },
+  ];
+
+  for (const c of indiaCities) {
+    const cityRow = await prisma.city.upsert({
+      where: { name: c.name },
+      update: {},
+      create: { name: c.name, state: c.state, isActive: true },
+    });
+    for (const z of c.zones) {
+      await prisma.deliveryZone.upsert({
+        where: { cityId_name: { cityId: cityRow.id, name: z.name } },
+        update: {},
+        create: {
+          cityId: cityRow.id,
+          name: z.name,
+          pincode: z.pincode,
+          centerLat: z.lat,
+          centerLng: z.lng,
+          radiusKm: 6.0,
+          deliveryFee: 29,
+          minOrder: 99,
+          isActive: true,
+        },
+      });
+    }
+  }
 
   const adminPass = await bcrypt.hash("Admin@123", 10);
   const partnerPass = await bcrypt.hash("Partner@123", 10);

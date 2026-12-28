@@ -8,7 +8,7 @@ const router = Router();
 router.get("/home", async (req, res, next) => {
   try {
     const area = typeof req.query.area === "string" ? req.query.area : undefined;
-    const [config, categories, banners, restaurants, popularDishes, coupons] = await Promise.all([
+    const [config, categories, banners, restaurants, popularDishes, coupons, cities] = await Promise.all([
       prisma.platformConfig.findUnique({ where: { id: "default" } }),
       prisma.foodCategory.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
       prisma.banner.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
@@ -47,6 +47,11 @@ router.get("/home", async (req, res, next) => {
         orderBy: { createdAt: "desc" },
         take: 6,
       }),
+      prisma.city.findMany({
+        where: { isActive: true },
+        include: { zones: { where: { isActive: true }, orderBy: { name: "asc" } } },
+        orderBy: { name: "asc" },
+      }),
     ]);
 
     res.json({
@@ -59,6 +64,7 @@ router.get("/home", async (req, res, next) => {
         topRated: [...restaurants].sort((a, b) => Number(b.avgRating) - Number(a.avgRating)).slice(0, 6),
         popularDishes,
         coupons,
+        cities,
       },
     });
   } catch (err) {

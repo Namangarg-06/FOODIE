@@ -253,7 +253,97 @@ router.post("/categories", async (req, res, next) => {
 
 router.get("/cities", async (_req, res, next) => {
   try {
-    res.json({ success: true, data: await prisma.city.findMany({ include: { zones: true } }) });
+    res.json({
+      success: true,
+      data: await prisma.city.findMany({
+        include: { zones: { orderBy: { name: "asc" } } },
+        orderBy: { name: "asc" },
+      }),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/cities", async (req: AuthRequest, res, next) => {
+  try {
+    const body = z.object({ name: z.string().trim().min(2), state: z.string().trim().min(2) }).parse(req.body);
+    const city = await prisma.city.upsert({
+      where: { name: body.name },
+      update: { state: body.state, isActive: true },
+      create: { name: body.name, state: body.state, isActive: true },
+    });
+    await prisma.auditLog.create({
+      data: { actorId: req.user!.id, action: "UPSERT_CITY", entity: "city", entityId: city.id, metaJson: body },
+    });
+    res.status(201).json({ success: true, data: city });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/cities/:id", async (req: AuthRequest, res, next) => {
+  try {
+    const body = z.object({ isActive: z.boolean() }).parse(req.body);
+    const city = await prisma.city.update({ where: { id: req.params.id }, data: { isActive: body.isActive } });
+    await prisma.auditLog.create({
+      data: { actorId: req.user!.id, action: "TOGGLE_CITY", entity: "city", entityId: city.id, metaJson: body },
+    });
+    res.json({ success: true, data: city });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/zones", async (req: AuthRequest, res, next) => {
+  try {
+    const body = z
+      .object({
+        cityId: z.string().uuid(),
+        name: z.string().trim().min(2),
+        pincode: z.string().trim().optional(),
+        centerLat: z.number().default(20.5937),
+        centerLng: z.number().default(78.9629),
+        radiusKm: z.number().min(1).max(50).default(6),
+        deliveryFee: z.number().min(0).default(29),
+        minOrder: z.number().min(0).default(99),
+      })
+      .parse(req.body);
+    const zone = await prisma.deliveryZone.upsert({
+      where: { cityId_name: { cityId: body.cityId, name: body.name } },
+      update: {
+        pincode: body.pincode,
+        radiusKm: body.radiusKm,
+        deliveryFee: body.deliveryFee,
+        minOrder: body.minOrder,
+        isActive: true,
+      },
+      create: { ...body, isActive: true },
+    });
+    await prisma.auditLog.create({
+      data: { actorId: req.user!.id, action: "UPSERT_ZONE", entity: "delivery_zone", entityId: zone.id, metaJson: body },
+    });
+    res.status(201).json({ success: true, data: zone });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/zones/:id", async (req: AuthRequest, res, next) => {
+  try {
+    const body = z
+      .object({
+        isActive: z.boolean().optional(),
+        deliveryFee: z.number().min(0).optional(),
+        minOrder: z.number().min(0).optional(),
+        radiusKm: z.number().min(1).max(50).optional(),
+      })
+      .parse(req.body);
+    const zone = await prisma.deliveryZone.update({ where: { id: req.params.id }, data: body });
+    await prisma.auditLog.create({
+      data: { actorId: req.user!.id, action: "UPDATE_ZONE", entity: "delivery_zone", entityId: zone.id, metaJson: body },
+    });
+    res.json({ success: true, data: zone });
   } catch (err) {
     next(err);
   }

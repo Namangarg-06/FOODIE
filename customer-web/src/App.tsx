@@ -36,6 +36,7 @@ export default function App() {
   const [planDurationFilter, setPlanDurationFilter] = useState<"ALL" | "MONTHLY" | "YEARLY">("ALL");
   const [dietFilter, setDietFilter] = useState<"ALL" | "VEG" | "NON_VEG">("ALL");
   const [categories, setCategories] = useState<any[]>([]);
+  const [cities, setCities] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [restaurants, setRestaurants] = useState<any[]>([]);
   const [favIds, setFavIds] = useState<string[]>([]);
@@ -113,6 +114,7 @@ export default function App() {
       setHealthState("OK");
       const data = await apiRequest(`/catalog/home?area=${encodeURIComponent(area)}`);
       setCategories(data.categories || []);
+      setCities(data.cities || []);
       setCoupons(data.coupons || []);
       setRestaurants(data.restaurants || []);
     } catch {
@@ -179,13 +181,41 @@ export default function App() {
     };
   }, [token]);
 
+  const fallbackCities = [
+    "Indore", "Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Pune",
+    "Jaipur", "Ahmedabad", "Bhopal", "Kolkata", "Chennai", "Lucknow",
+    "Chandigarh", "Surat", "Ujjain",
+  ];
+
+  const locationOptions = useMemo(() => {
+    if (cities.length === 0) return fallbackCities;
+    const opts: string[] = [];
+    for (const c of cities) {
+      opts.push(c.name);
+      for (const z of c.zones || []) {
+        opts.push(`${z.name}, ${c.name}`);
+      }
+    }
+    return opts;
+  }, [cities]);
+
   const handleLocationChange = (val: string) => {
     setLocationInput(val);
-    const low = val.toLowerCase();
-    if (low.includes("vijay")) setArea("Vijay Nagar");
-    else if (low.includes("palasia")) setArea("Palasia");
-    else if (low.includes("bhawar")) setArea("Bhawarkua");
-    else if (!val.trim()) setArea("ALL");
+    const trimmed = val.trim();
+    if (!trimmed) {
+      setArea("ALL");
+      return;
+    }
+    const low = trimmed.toLowerCase();
+    for (const c of cities) {
+      for (const z of c.zones || []) {
+        if (low.includes(String(z.name).toLowerCase())) {
+          setArea(z.name);
+          return;
+        }
+      }
+    }
+    setArea("ALL");
   };
 
   const detectGpsLocation = () => {
@@ -194,12 +224,14 @@ export default function App() {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      () => {
-        setLocationInput("Vijay Nagar, Indore (Detected)");
-        setArea("Vijay Nagar");
-        showToast("Location detected in Indore!");
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(3);
+        const lng = pos.coords.longitude.toFixed(3);
+        setLocationInput(`GPS (${lat}, ${lng})`);
+        setArea("ALL");
+        showToast("GPS location captured — pick your city/zone to filter.");
       },
-      () => showToast("Allow location permission or type your area manually"),
+      () => showToast("Allow location permission or type your city/area manually"),
     );
   };
 
@@ -598,18 +630,17 @@ export default function App() {
             <div className="bg-white rounded-2xl px-4 h-14 flex items-center gap-2.5 shadow-lg border-2 border-zinc-900/10">
               <button onClick={detectGpsLocation} title="Detect GPS location" className="text-lg shrink-0">📍</button>
               <input
-                list="indore-locations"
+                list="india-locations"
                 value={locationInput}
                 onChange={(e) => handleLocationChange(e.target.value)}
                 placeholder="Enter your delivery location"
                 aria-label="Enter your delivery location"
                 className="w-full min-w-0 bg-transparent text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold"
               />
-              <datalist id="indore-locations">
-                <option value="Vijay Nagar, Indore" />
-                <option value="Palasia, Indore" />
-                <option value="Bhawarkua, Indore" />
-                <option value="AB Road, Indore" />
+              <datalist id="india-locations">
+                {locationOptions.map((opt) => (
+                  <option key={opt} value={opt} />
+                ))}
               </datalist>
             </div>
             <div className="bg-white rounded-2xl px-4 h-14 flex items-center gap-2 shadow-lg border-2 border-zinc-900/10">
@@ -920,11 +951,25 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-5 py-10 grid sm:grid-cols-3 gap-8 text-xs">
           <div>
             <DineFastLogo dark size={38} subtitle="Food at Your Doorstep" />
-            <p className="mt-3 text-zinc-400">Restaurants • Cafes • Hotels • Dineout • Mess • Tiffin • Cloud Kitchens in Indore.</p>
+            <p className="mt-3 text-zinc-400">Restaurants • Cafes • Hotels • Dineout • Mess • Tiffin • Cloud Kitchens.</p>
           </div>
-          <div className="space-y-1">
-            <div className="font-bold text-white text-sm mb-2">Zones</div>
-            <div>Vijay Nagar, Indore</div><div>Palasia, Indore</div><div>Bhawarkua, Indore</div>
+          <div className="space-y-2">
+            <div className="font-bold text-white text-sm mb-2">Cities We Serve</div>
+            <div className="flex flex-wrap gap-1.5">
+              {(cities.length > 0 ? cities.map((c) => c.name) : fallbackCities).map((cityName: string) => (
+                <button
+                  key={cityName}
+                  onClick={() => {
+                    setLocationInput(cityName);
+                    setArea("ALL");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-[#FACC15] hover:text-[#18181B] text-zinc-300 text-[11px] font-bold transition"
+                >
+                  {cityName}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="space-y-1">
             <div className="font-bold text-white text-sm mb-2">Dashboards</div>
