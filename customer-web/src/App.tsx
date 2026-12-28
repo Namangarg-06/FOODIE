@@ -3,6 +3,7 @@ import { io, Socket } from "socket.io-client";
 import { API_URL, apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
 import { SplashScreen } from "./components/SplashScreen";
 import { DineFastLogo } from "./components/DineFastLogo";
+import { LiveOrderTracker } from "./components/LiveOrderTracker";
 
 function venueVisual(venueType?: string, cuisines: string[] = []): { emoji: string; bg: string; label: string } {
   if (venueType === "CAFE") return { emoji: "☕", bg: "from-zinc-200 via-yellow-100 to-amber-100", label: "Cafe" };
@@ -99,6 +100,7 @@ export default function App() {
   const [checkoutErr, setCheckoutErr] = useState("");
 
   const [showOrders, setShowOrders] = useState(false);
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [showMySubs, setShowMySubs] = useState(false);
 
@@ -1517,13 +1519,30 @@ export default function App() {
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
             <div className="flex justify-between"><h2 className="text-lg font-black">My Orders</h2><button onClick={() => setShowOrders(false)}>✕</button></div>
             {orders.length === 0 ? <p className="text-xs text-zinc-500 text-center py-6">No orders yet.</p> : orders.map((o) => (
-              <div key={o.id} className="border rounded-2xl p-4 text-xs space-y-1">
+              <div key={o.id} className="border rounded-2xl p-4 text-xs space-y-2">
                 <div className="flex justify-between font-black"><span>{o.restaurant?.name} #{o.orderNumber}</span><span className="px-2 py-0.5 rounded bg-yellow-100">{o.status}</span></div>
-                <div>Total ₹{o.totalAmount} • Delivery OTP: <strong className="font-mono">{o.deliveryOtp}</strong></div>
+                <div className="flex items-center justify-between gap-2">
+                  <span>Total ₹{o.totalAmount} • OTP: <strong className="font-mono">{o.deliveryOtp}</strong></span>
+                  <button
+                    onClick={() => setTrackingOrderId(o.id)}
+                    className="px-3 py-1.5 rounded-xl bg-[#18181B] text-[#FACC15] text-[11px] font-black shrink-0"
+                  >
+                    📍 Track Live
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </div>
+      )}
+
+      {/* Live Order Tracking Map & Timeline Modal */}
+      {trackingOrderId && (
+        <LiveOrderTracker
+          orderId={trackingOrderId}
+          socket={socketRef.current}
+          onClose={() => setTrackingOrderId(null)}
+        />
       )}
     </div>
   );

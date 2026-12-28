@@ -110,7 +110,7 @@ router.get("/active", async (req: AuthRequest, res, next) => {
     const active = await prisma.deliveryAssignment.findFirst({
       where: { partnerId: partner.id, status: { in: ["ASSIGNED", "PICKED_UP"] } },
       include: {
-        order: { include: { restaurant: true, items: true, user: { select: { name: true, phone: true } } } },
+        order: { include: { restaurant: true, address: true, items: true, user: { select: { name: true, phone: true } } } },
       },
     });
     res.json({ success: true, data: active });

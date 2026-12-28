@@ -18,8 +18,17 @@ class DineFastDeliveryApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFC8019), primary: const Color(0xFFFC8019)),
-        scaffoldBackgroundColor: Colors.white,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFFACC15),
+          primary: const Color(0xFFFACC15),
+          secondary: const Color(0xFF18181B),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF4F4F5),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF18181B),
+          foregroundColor: Color(0xFFFACC15),
+          elevation: 0,
+        ),
       ),
       home: const _RiderGate(),
     );
@@ -40,16 +49,29 @@ class _RiderGateState extends State<_RiderGate> {
   void initState() {
     super.initState();
     RiderApiClient.instance.getAccessToken().then((t) {
-      setState(() {
-        _loggedIn = t != null && t.isNotEmpty;
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _loggedIn = t != null && t.isNotEmpty;
+          _loading = false;
+        });
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    return _loggedIn ? const DashboardScreen() : RiderLoginScreen(onSuccess: () => setState(() => _loggedIn = true));
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF18181B),
+        body: Center(child: CircularProgressIndicator(color: Color(0xFFFACC15))),
+      );
+    }
+    return _loggedIn
+        ? DashboardScreen(
+            onLogout: () => setState(() => _loggedIn = false),
+          )
+        : RiderLoginScreen(
+            onSuccess: () => setState(() => _loggedIn = true),
+          );
   }
 }
