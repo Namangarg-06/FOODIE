@@ -3,7 +3,7 @@ import { io } from "socket.io-client";
 import { apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
 import { SplashScreen } from "./components/SplashScreen";
 
-type Tab = "DASHBOARD" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUSTOMERS" | "MARKETING" | "SUPPORT" | "SETTLEMENTS" | "FRAUD" | "AUDIT" | "CONFIG";
+type Tab = "DASHBOARD" | "REPORTS" | "ORDERS" | "RESTAURANTS" | "RIDERS" | "CUSTOMERS" | "MARKETING" | "SUPPORT" | "SETTLEMENTS" | "FRAUD" | "AUDIT" | "CONFIG";
 
 export default function App() {
   const [token, setToken] = useState<string | null>(getAccessToken());
@@ -33,8 +33,11 @@ export default function App() {
   const [settlements, setSettlements] = useState<any[]>([]);
   const [fraudFlags, setFraudFlags] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [report, setReport] = useState<any>(null);
   const [assignChoice, setAssignChoice] = useState<Record<string, string>>({});
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({});
+  const [utrDraft, setUtrDraft] = useState<Record<string, string>>({});
+  const [routeAccDraft, setRouteAccDraft] = useState<Record<string, string>>({});
 
   // Config & Marketing forms
   const [cfg, setCfg] = useState({ deliveryFee: 29, platformFee: 6, gstPercent: 5, defaultCommission: 18, riderBaseEarning: 30, bannerMessage: "" });
@@ -52,7 +55,7 @@ export default function App() {
   const loadAll = async () => {
     try {
       setErrorMsg("");
-      const [d, o, r, ri, u, c, b, t, st, ff, al] = await Promise.all([
+      const [d, o, r, ri, u, c, b, t, st, ff, al, rp] = await Promise.all([
         apiRequest("/admin/dashboard"),
         apiRequest("/admin/orders"),
         apiRequest("/admin/restaurants"),
@@ -64,6 +67,7 @@ export default function App() {
         apiRequest("/admin/settlements"),
         apiRequest("/admin/fraud-flags"),
         apiRequest("/admin/audit-logs"),
+        apiRequest("/admin/reports"),
       ]);
       setDash(d);
       setOrders(o);
@@ -76,6 +80,7 @@ export default function App() {
       setSettlements(st);
       setFraudFlags(ff);
       setAuditLogs(al);
+      setReport(rp);
       if (d?.config) {
         setCfg({
           deliveryFee: Number(d.config.deliveryFee),
@@ -124,6 +129,56 @@ export default function App() {
     await apiRequest(`/admin/restaurants/${id}/approval`, { method: "PATCH", body: JSON.stringify({ status }) });
     showToast(`Restaurant marked ${status}`);
     await loadAll();
+  };
+
+  const savePayoutAccount = async (restId: string) => {
+    const razorpayAccountId = (routeAccDraft[restId] || "").trim();
+    if (!razorpayAccountId) return;
+    try {
+      await apiRequest(`/admin/restaurants/${restId}/payout-account`, {
+        method: "PATCH",
+        body: JSON.stringify({ razorpayAccountId }),
+      });
+      showToast("Razorpay Route account saved");
+      await loadAll();
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    }
+  };
+
+  const generateSettlements = async () => {
+    try {
+      const created = await apiRequest("/admin/settlements/generate", { method: "POST" });
+      showToast(
+        Array.isArray(created) && created.length > 0
+          ? `Created ${created.length} settlement batch(es)`
+          : "No unsettled delivered orders found",
+      );
+      await loadAll();
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    }
+  };
+
+  const triggerPayout = async (settlementId: string, mode: "RAZORPAY_ROUTE" | "MANUAL") => {
+    try {
+      const referenceId = (utrDraft[settlementId] || "").trim();
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1"}/admin/settlements/${settlementId}/payout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getAccessToken()}`,
+        },
+        body: JSON.stringify({ mode, referenceId: referenceId || undefined }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || "Payout failed");
+      showToast(json?.message || "Payout updated");
+      setUtrDraft((prev) => ({ ...prev, [settlementId]: "" }));
+      await loadAll();
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    }
   };
 
   const setRiderApproval = async (id: string, status: string) => {
@@ -194,7 +249,7 @@ export default function App() {
         <SplashScreen subtitle="Super Admin Panel" />
         <form onSubmit={handleLogin} className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl space-y-5">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-[#FC8019] text-white font-black text-xl flex items-center justify-center">D</div>
+            <div className="h-11 w-11 rounded-2xl bg-[#FACC15] text-[#0F172A] font-black text-xl flex items-center justify-center">D</div>
             <div>
               <h1 className="text-xl font-black text-slate-900">DINE FAST Admin</h1>
               <p className="text-xs text-slate-500">Super Admin Command Center • Indore</p>
@@ -224,7 +279,7 @@ export default function App() {
       <header className="bg-slate-900 text-white sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#FC8019] font-black flex items-center justify-center">D</div>
+            <div className="h-9 w-9 rounded-xl bg-[#FACC15] text-[#0F172A] font-black flex items-center justify-center">D</div>
             <div>
               <div className="font-black text-sm">DINE FAST — Super Admin</div>
               <div className="text-[10px] text-slate-400">Indore Operations &amp; Revenue Control</div>
@@ -243,8 +298,8 @@ export default function App() {
         {errorMsg && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-xs">{errorMsg}</div>}
 
         <div className="flex flex-wrap gap-2">
-          {(["DASHBOARD", "ORDERS", "RESTAURANTS", "RIDERS", "CUSTOMERS", "MARKETING", "SUPPORT", "SETTLEMENTS", "FRAUD", "AUDIT", "CONFIG"] as Tab[]).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-xl text-xs font-bold transition ${tab === t ? "bg-[#FC8019] text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+          {(["DASHBOARD", "REPORTS", "ORDERS", "RESTAURANTS", "RIDERS", "CUSTOMERS", "MARKETING", "SUPPORT", "SETTLEMENTS", "FRAUD", "AUDIT", "CONFIG"] as Tab[]).map((t) => (
+            <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-xl text-xs font-black transition ${tab === t ? "bg-[#FACC15] text-[#0F172A] shadow-sm" : "bg-white border border-slate-200 text-slate-700 hover:border-yellow-400"}`}>
               {t}
             </button>
           ))}
@@ -264,9 +319,108 @@ export default function App() {
             ].map((k) => (
               <div key={k.label} className={`rounded-2xl p-5 border ${k.orange ? "bg-orange-50 border-orange-300" : "bg-white border-slate-200"}`}>
                 <div className="text-xs text-slate-500">{k.label}</div>
-                <div className={`text-2xl font-black mt-1 ${k.orange ? "text-[#FC8019]" : "text-slate-900"}`}>{k.value}</div>
+                <div className={`text-2xl font-black mt-1 ${k.orange ? "text-[#CA8A04]" : "text-slate-900"}`}>{k.value}</div>
               </div>
             ))}
+          </div>
+        )}
+
+        {tab === "REPORTS" && report && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-yellow-50 border border-yellow-300 rounded-2xl p-4">
+              <div>
+                <h2 className="font-black text-base text-[#0F172A]">Business Reports &amp; Analytics (Real DB Data)</h2>
+                <p className="text-xs text-slate-600">Orders, revenue split, Monthly/Yearly subscriptions, venue types &amp; Indore zone breakdown</p>
+              </div>
+              <button
+                onClick={() => {
+                  const rows = [
+                    ["Metric", "Value"],
+                    ["All Orders", report.totals.allOrders],
+                    ["Delivered Orders", report.totals.deliveredOrders],
+                    ["Cancelled Orders", report.totals.cancelledOrders],
+                    ["Gross Order Value (INR)", Math.round(report.totals.gov)],
+                    ["Commission Revenue (INR)", Math.round(report.totals.totalCommission)],
+                    ["Platform Fee Revenue (INR)", Math.round(report.totals.totalPlatformFee)],
+                    ["GST Collected (INR)", Math.round(report.totals.totalGst)],
+                    ["Restaurant Payable (INR)", Math.round(report.totals.totalRestPayable)],
+                    ["Rider Payout (INR)", Math.round(report.totals.totalRiderPayout)],
+                    ["Subscriptions Total", report.subscriptions.total],
+                    ["Monthly Subscriptions", report.subscriptions.monthlyCount],
+                    ["Yearly Subscriptions", report.subscriptions.yearlyCount],
+                    ["Subscription Value (INR)", Math.round(report.subscriptions.totalSubscriptionValue)],
+                  ];
+                  const csv = rows.map((r) => r.join(",")).join("\n");
+                  const blob = new Blob([csv], { type: "text/csv" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "dinefast-report.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#0F172A] text-[#FACC15] text-xs font-black"
+              >
+                Download CSV Report ↓
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              {[
+                { label: "Delivered / Cancelled", value: `${report.totals.deliveredOrders} / ${report.totals.cancelledOrders}` },
+                { label: "Avg Order Value", value: `₹${Math.round(report.totals.avgOrderValue)}` },
+                { label: "Commission Earned", value: `₹${Math.round(report.totals.totalCommission)}` },
+                { label: "Platform Fees", value: `₹${Math.round(report.totals.totalPlatformFee)}` },
+                { label: "GST (Tax)", value: `₹${Math.round(report.totals.totalGst)}` },
+                { label: "Restaurant Payable", value: `₹${Math.round(report.totals.totalRestPayable)}` },
+                { label: "Active Subscriptions", value: `${report.subscriptions.active} (M:${report.subscriptions.monthlyCount} / Y:${report.subscriptions.yearlyCount})` },
+                { label: "Subscription Revenue", value: `₹${Math.round(report.subscriptions.totalSubscriptionValue)}` },
+              ].map((m) => (
+                <div key={m.label} className="bg-white border border-slate-200 rounded-2xl p-4">
+                  <div className="text-slate-500">{m.label}</div>
+                  <div className="text-lg font-black text-[#0F172A] mt-1">{m.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
+                <h3 className="font-black text-sm">Venues by Category</h3>
+                {(report.byVenue || []).map((v: any) => (
+                  <div key={v.venueType} className="flex justify-between border-b border-slate-100 py-1.5">
+                    <span className="font-bold">{v.venueType}</span>
+                    <span>{v.count} listed • Rev ₹{Math.round(v.revenue)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
+                <h3 className="font-black text-sm">Indore Area Breakdown</h3>
+                {(report.byArea || []).length === 0 ? (
+                  <div className="text-slate-400 py-4 text-center">No delivered orders yet.</div>
+                ) : (
+                  report.byArea.map((a: any) => (
+                    <div key={a.area} className="flex justify-between border-b border-slate-100 py-1.5">
+                      <span className="font-bold">{a.area}</span>
+                      <span>{a.orders} orders • GOV ₹{Math.round(a.gov)}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
+              <h3 className="font-black text-sm">Top Performing Kitchens</h3>
+              {(report.topRestaurants || []).length === 0 ? (
+                <div className="text-slate-400 py-4 text-center">Complete orders to populate top restaurant rankings.</div>
+              ) : (
+                report.topRestaurants.map((r: any, idx: number) => (
+                  <div key={r.name + idx} className="flex justify-between border-b border-slate-100 py-1.5">
+                    <span className="font-bold">#{idx + 1} {r.name} ({r.area})</span>
+                    <span>{r.orders} orders • Sales ₹{Math.round(r.sales)} • Comm ₹{Math.round(r.commission)}</span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         )}
 
@@ -311,7 +465,14 @@ export default function App() {
                   <div className="font-bold text-sm">{r.name} <span className="text-slate-400">({r.area})</span></div>
                   <div className="text-slate-500">Owner: {r.owner?.name} • FSSAI: {r.fssaiNumber || "Missing"} • Status: <strong>{r.approvalStatus}</strong></div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={routeAccDraft[r.id] ?? (r.razorpayAccountId || "")}
+                    onChange={(e) => setRouteAccDraft((p) => ({ ...p, [r.id]: e.target.value }))}
+                    placeholder="Route ID (acc_...)"
+                    className="border rounded-xl px-2.5 py-1.5 text-xs w-40"
+                  />
+                  <button onClick={() => savePayoutAccount(r.id)} className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold">Save Route ID</button>
                   <button onClick={() => setRestApproval(r.id, "APPROVED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">Approve</button>
                   <button onClick={() => setRestApproval(r.id, "SUSPENDED")} className="px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 font-bold">Suspend</button>
                 </div>
@@ -363,7 +524,7 @@ export default function App() {
                   <option value="FREE_DELIVERY">Free Delivery</option>
                 </select>
                 <input value={cpVal} onChange={(e) => setCpVal(e.target.value)} type="number" placeholder="Value" className="border rounded-xl px-3 py-2" />
-                <button className="col-span-2 py-2 rounded-xl bg-[#FC8019] text-white font-bold">Add Coupon</button>
+                <button className="col-span-2 py-2 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Add Coupon</button>
               </form>
               <div className="space-y-2 text-xs">{coupons.map((c) => <div key={c.id} className="flex justify-between border-t pt-2"><strong>{c.code}</strong><span>{c.title}</span></div>)}</div>
             </div>
@@ -386,7 +547,7 @@ export default function App() {
                 <div className="text-slate-600">{t.user?.name}: {t.messages?.[0]?.body}</div>
                 <div className="flex gap-2">
                   <input value={replyDraft[t.id] || ""} onChange={(e) => setReplyDraft((d) => ({ ...d, [t.id]: e.target.value }))} placeholder="Reply..." className="flex-1 border rounded-xl px-3 py-1.5" />
-                  <button onClick={() => replyTicket(t.id, "RESOLVED")} className="px-3 py-1.5 rounded-xl bg-[#FC8019] text-white font-bold">Resolve</button>
+                  <button onClick={() => replyTicket(t.id, "RESOLVED")} className="px-3 py-1.5 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Resolve</button>
                 </div>
               </div>
             ))}
@@ -394,13 +555,60 @@ export default function App() {
         )}
 
         {tab === "SETTLEMENTS" && (
-          <div className="space-y-3">
+          <div className="space-y-4">
+            <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5">
+                <div className="font-black text-slate-900">Razorpay Route &amp; Manual Bank Settlements</div>
+                <p className="text-slate-600">
+                  Real bank auto-transfers require Razorpay Route KYC approval + <code>RAZORPAY_ROUTE_ENABLED=true</code> in <code>backend/.env</code>. Otherwise, record verified manual NEFT/IMPS UTRs safely.
+                </p>
+              </div>
+              <button onClick={generateSettlements} className="px-4 py-2 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold shrink-0">
+                + Generate Settlement Batches
+              </button>
+            </div>
             {settlements.length === 0 ? (
-              <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">No settlement batches generated yet.</div>
+              <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">
+                No settlement batches generated yet. Deliver an order first, then click <strong>Generate Settlement Batches</strong>.
+              </div>
             ) : settlements.map((s) => (
-              <div key={s.id} className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap justify-between items-center text-xs">
-                <div><strong>{s.restaurant?.name}</strong> • Gross ₹{s.grossSales} • Comm ₹{s.commission} • Net ₹{s.netPayable}</div>
-                <span className="px-2 py-0.5 rounded bg-orange-100 text-orange-800 font-bold">{s.status}</span>
+              <div key={s.id} className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="text-sm">{s.restaurant?.name}</strong>
+                    <span className={`px-2 py-0.5 rounded font-bold ${s.status === "PAID" ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"}`}>
+                      {s.status}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">{s.payoutMode}</span>
+                  </div>
+                  <div className="text-slate-600">
+                    Gross ₹{s.grossSales} • Comm ₹{s.commission} • <strong>Net Payable ₹{s.netPayable}</strong>
+                    {s.referenceId ? ` • UTR: ${s.referenceId}` : ""}
+                    {s.razorpayTransferId ? ` • Transfer: ${s.razorpayTransferId}` : ""}
+                  </div>
+                </div>
+                {s.status !== "PAID" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => triggerPayout(s.id, "RAZORPAY_ROUTE")}
+                      className="px-3 py-1.5 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold"
+                    >
+                      Pay via Route
+                    </button>
+                    <input
+                      value={utrDraft[s.id] || ""}
+                      onChange={(e) => setUtrDraft((p) => ({ ...p, [s.id]: e.target.value }))}
+                      placeholder="Bank UTR Ref"
+                      className="border rounded-xl px-2.5 py-1.5 w-32"
+                    />
+                    <button
+                      onClick={() => triggerPayout(s.id, "MANUAL")}
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold"
+                    >
+                      Mark Paid (UTR)
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -441,7 +649,7 @@ export default function App() {
               <label className="col-span-2">Rider Base Payout (₹)<input type="number" value={cfg.riderBaseEarning} onChange={(e) => setCfg({ ...cfg, riderBaseEarning: Number(e.target.value) })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
               <label className="col-span-2">Homepage Announcement Banner<input value={cfg.bannerMessage} onChange={(e) => setCfg({ ...cfg, bannerMessage: e.target.value })} className="w-full border rounded-xl px-3 py-2 mt-1" /></label>
             </div>
-            <button className="px-5 py-2.5 rounded-xl bg-[#FC8019] text-white font-bold">Save Platform Settings</button>
+            <button className="px-5 py-2.5 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Save Platform Settings</button>
           </form>
         )}
       </main>

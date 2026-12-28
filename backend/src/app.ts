@@ -20,6 +20,7 @@ import deliveryRoutes from "./routes/delivery.routes";
 import engagementRoutes from "./routes/engagement.routes";
 import adminRoutes from "./routes/admin.routes";
 import uploadRoutes from "./routes/upload.routes";
+import subscriptionRoutes from "./routes/subscription.routes";
 
 export const app = express();
 
@@ -63,8 +64,27 @@ app.get("/api/v1/health", async (_req, res) => {
       db: "connected",
       timestamp: new Date().toISOString(),
     });
-  } catch {
-    res.status(503).json({ success: false, db: "disconnected" });
+  } catch (err) {
+    // Neon free-tier compute can take 2-4s to wake up from idle — retry once
+    try {
+      await prisma.$connect();
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({
+        success: true,
+        brand: "DINE FAST",
+        tagline: "Food at Your Doorstep.",
+        db: "connected",
+        wokeFromIdle: true,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (retryErr) {
+      console.error("[HEALTH DB ERROR]", retryErr || err);
+      res.status(503).json({
+        success: false,
+        db: "disconnected",
+        error: retryErr instanceof Error ? retryErr.message : "Database unreachable",
+      });
+    }
   }
 });
 
@@ -79,6 +99,7 @@ app.use("/api/v1/delivery", deliveryRoutes);
 app.use("/api/v1/engagement", engagementRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
+app.use("/api/v1/subscriptions", subscriptionRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Endpoint not found" });

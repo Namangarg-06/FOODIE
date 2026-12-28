@@ -253,7 +253,7 @@ export default function App() {
         <SplashScreen subtitle="Restaurant Partner Panel" />
         <form onSubmit={handleLogin} className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-xl space-y-5">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-[#FC8019] text-white font-black text-xl flex items-center justify-center">D</div>
+            <div className="h-11 w-11 rounded-2xl bg-[#FACC15] text-[#0F172A] font-black text-xl flex items-center justify-center">D</div>
             <div>
               <h1 className="text-xl font-black text-slate-900">DINE FAST</h1>
               <p className="text-xs text-slate-500">Restaurant Partner Panel • Food at Your Doorstep.</p>
@@ -287,7 +287,7 @@ export default function App() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#FC8019] text-white font-black flex items-center justify-center">D</div>
+            <div className="h-9 w-9 rounded-xl bg-[#FACC15] text-[#0F172A] font-black flex items-center justify-center">D</div>
             <div>
               <div className="font-black text-sm text-slate-900">{restaurant?.name || "Restaurant Partner"}</div>
               <div className="text-[11px] text-slate-500">{restaurant?.area || "Indore"} • Status: {restaurant?.approvalStatus || "LOADING"}</div>
@@ -309,7 +309,7 @@ export default function App() {
 
         <div className="flex flex-wrap gap-2">
           {(["ORDERS", "MENU", "ANALYTICS", "COUPONS", "REVIEWS", "PROFILE"] as Tab[]).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-xl text-xs font-bold transition ${tab === t ? "bg-[#FC8019] text-white" : "bg-white border border-slate-200 text-slate-700 hover:border-orange-400"}`}>
+            <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-xl text-xs font-bold transition ${tab === t ? "bg-[#FACC15] text-[#0F172A]" : "bg-white border border-slate-200 text-slate-700 hover:border-orange-400"}`}>
               {t === "ORDERS" ? `Orders (${orders.filter((o) => o.status === "PLACED").length} New)` : t}
             </button>
           ))}
@@ -348,14 +348,14 @@ export default function App() {
                           <option value={45}>45m</option>
                         </select>
                         <button onClick={() => updateOrderStatus(o.id, "REJECTED", undefined, "Kitchen busy")} className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">Reject</button>
-                        <button onClick={() => updateOrderStatus(o.id, "ACCEPTED", prepChoice[o.id] ?? 20)} className="px-4 py-2 rounded-xl bg-[#FC8019] text-white text-xs font-bold">Accept</button>
+                        <button onClick={() => updateOrderStatus(o.id, "ACCEPTED", prepChoice[o.id] ?? 20)} className="px-4 py-2 rounded-xl bg-[#FACC15] text-[#0F172A] text-xs font-bold">Accept</button>
                       </>
                     )}
                     {o.status === "ACCEPTED" && (
                       <button onClick={() => updateOrderStatus(o.id, "PREPARING")} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Start Preparing</button>
                     )}
                     {o.status === "PREPARING" && (
-                      <button onClick={() => updateOrderStatus(o.id, "READY_FOR_PICKUP")} className="px-4 py-2 rounded-xl bg-[#FC8019] text-white text-xs font-bold">Ready for Pickup</button>
+                      <button onClick={() => updateOrderStatus(o.id, "READY_FOR_PICKUP")} className="px-4 py-2 rounded-xl bg-[#FACC15] text-[#0F172A] text-xs font-bold">Ready for Pickup</button>
                     )}
                   </div>
                 </div>
@@ -379,7 +379,7 @@ export default function App() {
                 <input value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} required type="number" placeholder="Price ₹" className="border rounded-xl px-3 py-2" />
                 <input value={itemDesc} onChange={(e) => setItemDesc(e.target.value)} placeholder="Description" className="border rounded-xl px-3 py-2" />
                 <button type="button" onClick={() => setItemVeg((v) => !v)} className={`py-2 rounded-xl border font-bold ${itemVeg ? "bg-emerald-50 border-emerald-600 text-emerald-800" : "bg-rose-50 border-rose-600 text-rose-800"}`}>{itemVeg ? "● VEG" : "▲ NON-VEG"}</button>
-                <button className="py-2 rounded-xl bg-[#FC8019] text-white font-bold">Add Dish</button>
+                <button className="py-2 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Add Dish</button>
               </form>
             </div>
             {(restaurant.menuCategories || []).map((c: any) => (
@@ -412,7 +412,7 @@ export default function App() {
             ].map((k) => (
               <div key={k.label} className={`rounded-2xl p-5 border ${k.orange ? "bg-orange-50 border-orange-300" : "bg-white border-slate-200"}`}>
                 <div className="text-xs text-slate-500">{k.label}</div>
-                <div className={`text-2xl font-black mt-1 ${k.orange ? "text-[#FC8019]" : "text-slate-900"}`}>{k.value}</div>
+                <div className={`text-2xl font-black mt-1 ${k.orange ? "text-[#CA8A04]" : "text-slate-900"}`}>{k.value}</div>
               </div>
             ))}
           </div>
@@ -424,12 +424,12 @@ export default function App() {
               <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} required placeholder="CODE (e.g. SPICE40)" className="border rounded-xl px-3 py-2 font-bold uppercase" />
               <input value={couponTitle} onChange={(e) => setCouponTitle(e.target.value)} required placeholder="Title" className="border rounded-xl px-3 py-2" />
               <input value={couponVal} onChange={(e) => setCouponVal(e.target.value)} required type="number" placeholder="Flat ₹ off" className="border rounded-xl px-3 py-2 w-28" />
-              <button className="px-4 py-2 rounded-xl bg-[#FC8019] text-white font-bold">Create Coupon</button>
+              <button className="px-4 py-2 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Create Coupon</button>
             </form>
             <div className="grid sm:grid-cols-3 gap-3">
               {(restaurant?.coupons || []).map((c: any) => (
                 <div key={c.id} className="bg-white border border-slate-200 rounded-2xl p-4 text-xs">
-                  <div className="font-black text-sm text-[#FC8019]">{c.code}</div>
+                  <div className="font-black text-sm text-[#CA8A04]">{c.code}</div>
                   <div className="font-bold">{c.title}</div>
                 </div>
               ))}
@@ -449,7 +449,7 @@ export default function App() {
                   {r.partnerReply ? <div className="border-l-2 border-[#FC8019] pl-2"><strong>Reply:</strong> {r.partnerReply}</div> : (
                     <div className="flex gap-2">
                       <input value={replyDraft[r.id] || ""} onChange={(e) => setReplyDraft((d) => ({ ...d, [r.id]: e.target.value }))} placeholder="Reply to customer..." className="flex-1 border rounded-xl px-3 py-1.5" />
-                      <button onClick={() => replyReview(r.id)} className="px-3 py-1.5 rounded-xl bg-[#FC8019] text-white font-bold">Reply</button>
+                      <button onClick={() => replyReview(r.id)} className="px-3 py-1.5 rounded-xl bg-[#FACC15] text-[#0F172A] font-bold">Reply</button>
                     </div>
                   )}
                 </div>

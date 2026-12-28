@@ -17,8 +17,9 @@ router.get("/home", async (req, res, next) => {
           approvalStatus: "APPROVED",
           ...(area && area !== "ALL" ? { area: { equals: area, mode: "insensitive" } } : {}),
         },
+        include: { mealPlans: { where: { isActive: true }, orderBy: { price: "asc" } } },
         orderBy: [{ isOpen: "desc" }, { avgRating: "desc" }],
-        take: 30,
+        take: 40,
       }),
       prisma.menuItem.findMany({
         where: { isAvailable: true, restaurant: { approvalStatus: "APPROVED", isOpen: true } },
@@ -147,6 +148,7 @@ router.get("/restaurants/:id", async (req, res, next) => {
     const restaurant = await prisma.restaurant.findUnique({
       where: { id: req.params.id },
       include: {
+        mealPlans: { where: { isActive: true }, orderBy: { price: "asc" } },
         menuCategories: {
           orderBy: { sortOrder: "asc" },
           include: {
@@ -167,6 +169,91 @@ router.get("/restaurants/:id", async (req, res, next) => {
     });
     if (!restaurant) throw new AppError("Restaurant not found", 404);
     res.json({ success: true, data: restaurant });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Smart Budget & Preference Food Assistant (real DB menu items only — zero fabricated results)
+router.get("/ai-suggest", async (req, res, next) => {
+  try {
+    const budget = Math.max(50, Number(req.query.budget || 250));
+    const diet = typeof req.query.diet === "string" ? req.query.diet.toUpperCase() : "ANY"; // VEG | NON_VEG | ANY
+    const group = typeof req.query.group === "string" ? req.query.group.toUpperCase() : "ALL"; // DINING | TIFFIN_MESS_CLOUD | ALL
+    const mood = typeof req.query.mood === "string" ? req.query.mood.toLowerCase().trim() : "";
+
+    const venueFilter =
+      group === "DINING"
+        ? { in: ["RESTAURANT", "CAFE", "HOTEL"] as any }
+        : group === "TIFFIN_MESS_CLOUD"
+          ? { in: ["TIFFIN", "MESS", "CLOUD_KITCHEN"] as any }
+          : undefined;
+
+    const items = await prisma.menuItem.findMany({
+      where: {
+        isAvailable: true,
+        ...(diet === "VEG" ? { isVeg: true } : diet === "NON_VEG" ? { isVeg: false } : {}),
+        restaurant: {
+          approvalStatus: "APPROVED",
+          isOpen: true,
+          ...(venueFilter ? { venueType: venueFilter } : {}),
+        },
+      },
+      include: {
+        restaurant: {
+          select: { id: true, name: true, area: true, venueType: true, avgRating: true, prepTimeMins: true },
+        },
+      },
+      take: 80,
+    });
+
+    const filtered = items
+      .map((item) => {
+        const effectivePrice = Number(item.discountPrice ?? item.price);
+        let score = 0;
+        if (effectivePrice <= budget) score += 50;
+        if (item.isBestseller) score += 18;
+        score += Number(item.restaurant.avgRating || 0) * 5;
+        if (effectivePrice <= budget) {
+          score += Math.max(0, 15 - Math.abs(budget * 0.75 - effectivePrice) / 15);
+        }
+        if (
+          mood &&
+          (item.name.toLowerCase().includes(mood) ||
+            (item.description || "").toLowerCase().includes(mood) ||
+            item.restaurant.venueType.toLowerCase().includes(mood))
+        ) {
+          score += 30;
+        }
+        return {
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          price: effectivePrice,
+          isVeg: item.isVeg,
+          isBestseller: item.isBestseller,
+          restaurant: item.restaurant,
+          score: Math.round(score),
+          reason:
+            effectivePrice <= budget
+              ? `Fits ₹${budget} budget${item.isBestseller ? " • Bestseller" : ""}${item.isVeg ? " • Veg" : ""}`
+              : "Slightly above budget — top rated pick",
+        };
+      })
+      .filter((x) => x.price <= budget * 1.15)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8);
+
+    res.json({
+      success: true,
+      data: {
+        summary:
+          filtered.length > 0
+            ? `Found ${filtered.length} real DINE FAST picks around ₹${budget}${diet === "VEG" ? " (Veg)" : diet === "NON_VEG" ? " (Non-Veg)" : ""}.`
+            : `No available dishes found under ₹${budget}. Try raising your budget slightly.`,
+        suggestions: filtered,
+      },
+    });
   } catch (err) {
     next(err);
   }

@@ -64,7 +64,8 @@ call npm install --ignore-scripts --no-audit --no-fund
 cd /d "%~dp0"
 
 :PRISMA_STEP
-echo [5/5] Generating Prisma client and starting servers...
+echo [5/5] Checking Prisma client and starting servers...
+if exist "backend\node_modules\.prisma\client\index.js" goto START_SERVERS
 if not exist "backend\node_modules\prisma\build\index.js" goto START_SERVERS
 cd /d "%~dp0backend"
 node "node_modules\prisma\build\index.js" generate

@@ -42,3 +42,54 @@ export function verifyWebhookSignature(rawBody: Buffer, signature: string): bool
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
+
+export async function createRouteTransfer(params: {
+  accountId: string;
+  amountPaise: number;
+  settlementId: string;
+  notes?: Record<string, string>;
+}): Promise<{
+  mode: "RAZORPAY_ROUTE" | "MANUAL_SANDBOX";
+  transferId?: string;
+  status: string;
+  message: string;
+}> {
+  if (!isRazorpayConfigured() || !env.RAZORPAY_ROUTE_ENABLED) {
+    return {
+      mode: "MANUAL_SANDBOX",
+      status: "PENDING",
+      message:
+        "Razorpay Route is not enabled (set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_ROUTE_ENABLED=true after Razorpay Route KYC approval). Record manual NEFT/IMPS UTR instead.",
+    };
+  }
+
+  const auth = Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString("base64");
+  const res = await fetch("https://api.razorpay.com/v1/transfers", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      account: params.accountId,
+      amount: params.amountPaise,
+      currency: "INR",
+      notes: {
+        settlementId: params.settlementId,
+        ...(params.notes || {}),
+      },
+    }),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as any;
+  if (!res.ok) {
+    throw new Error(json?.error?.description || `Razorpay Route error (HTTP ${res.status})`);
+  }
+
+  return {
+    mode: "RAZORPAY_ROUTE",
+    transferId: json.id,
+    status: json.status || "PROCESSING",
+    message: `Razorpay Route transfer initiated (${json.id}).`,
+  };
+}

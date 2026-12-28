@@ -1,4 +1,4 @@
-import { PrismaClient, UserRole, ApprovalStatus, CouponType } from "@prisma/client";
+import { PrismaClient, UserRole, ApprovalStatus, CouponType, VenueType, SubscriptionDuration } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -61,7 +61,7 @@ async function main() {
     },
   });
 
-  await prisma.deliveryZone.upsert({
+  const zoneBhawar = await prisma.deliveryZone.upsert({
     where: { cityId_name: { cityId: city.id, name: "Bhawarkua" } },
     update: {},
     create: {
@@ -391,6 +391,209 @@ async function main() {
         isVeg: true,
         isBestseller: true,
       },
+    });
+  }
+
+  // CAFE — Roast & Brew Cafe
+  const cafe1 = await prisma.restaurant.upsert({
+    where: { slug: "roast-and-brew-cafe" },
+    update: { venueType: VenueType.CAFE },
+    create: {
+      ownerId: partner.id,
+      zoneId: zoneVijay.id,
+      name: "Roast & Brew Cafe",
+      slug: "roast-and-brew-cafe",
+      venueType: VenueType.CAFE,
+      description: "Artisan coffees, grilled sandwiches & bakery desserts in Vijay Nagar.",
+      cuisines: ["Beverages", "Burgers", "Desserts"],
+      isPureVeg: true,
+      address: "Scheme 78, Vijay Nagar",
+      area: "Vijay Nagar",
+      city: "Indore",
+      lat: 22.758,
+      lng: 75.896,
+      phone: "+919826000033",
+      fssaiNumber: "21424000000789",
+      isOpen: true,
+      prepTimeMins: 18,
+      costForTwo: 350,
+      minOrder: 99,
+      approvalStatus: ApprovalStatus.APPROVED,
+    },
+  });
+  if ((await prisma.menuCategory.count({ where: { restaurantId: cafe1.id } })) === 0) {
+    const c = await prisma.menuCategory.create({ data: { restaurantId: cafe1.id, name: "Coffee & Bites" } });
+    await prisma.menuItem.createMany({
+      data: [
+        { restaurantId: cafe1.id, categoryId: c.id, name: "Hazelnut Cold Coffee", description: "Rich espresso with roasted hazelnut syrup.", price: 149, isVeg: true, isBestseller: true },
+        { restaurantId: cafe1.id, categoryId: c.id, name: "Paneer Tikka Sandwich", description: "Grilled sourdough with smoky paneer.", price: 169, isVeg: true },
+      ],
+    });
+  }
+
+  // HOTEL — The Malwa Grand Hotel
+  const hotel1 = await prisma.restaurant.upsert({
+    where: { slug: "the-malwa-grand-hotel" },
+    update: { venueType: VenueType.HOTEL },
+    create: {
+      ownerId: partner.id,
+      zoneId: zonePalasia.id,
+      name: "The Malwa Grand Hotel",
+      slug: "the-malwa-grand-hotel",
+      venueType: VenueType.HOTEL,
+      description: "Fine-dining hotel kitchen serving royal North Indian & Chinese platters.",
+      cuisines: ["North Indian", "Chinese", "Biryani"],
+      isPureVeg: false,
+      address: "MG Road, Palasia",
+      area: "Palasia",
+      city: "Indore",
+      lat: 22.725,
+      lng: 75.881,
+      phone: "+919826000044",
+      fssaiNumber: "21424000000811",
+      isOpen: true,
+      prepTimeMins: 32,
+      costForTwo: 800,
+      minOrder: 199,
+      approvalStatus: ApprovalStatus.APPROVED,
+    },
+  });
+  if ((await prisma.menuCategory.count({ where: { restaurantId: hotel1.id } })) === 0) {
+    const c = await prisma.menuCategory.create({ data: { restaurantId: hotel1.id, name: "Royal Signature" } });
+    await prisma.menuItem.createMany({
+      data: [
+        { restaurantId: hotel1.id, categoryId: c.id, name: "Grand Maharaja Veg Thali", description: "Paneer lababdar, dal makhani, jeera rice, 2 naan, sweet.", price: 329, isVeg: true, isBestseller: true },
+        { restaurantId: hotel1.id, categoryId: c.id, name: "Schezwan Hakka Noodles", description: "Wok-tossed noodles with crisp vegetables.", price: 219, isVeg: true },
+      ],
+    });
+  }
+
+  // TIFFIN — Maa Annapurna Tiffin Service
+  const tiffin1 = await prisma.restaurant.upsert({
+    where: { slug: "maa-annapurna-tiffin" },
+    update: { venueType: VenueType.TIFFIN },
+    create: {
+      ownerId: partner.id,
+      zoneId: zoneBhawar.id,
+      name: "Maa Annapurna Tiffin Service",
+      slug: "maa-annapurna-tiffin",
+      venueType: VenueType.TIFFIN,
+      description: "Homely low-oil daily dabbas for students & office professionals.",
+      cuisines: ["North Indian", "South Indian"],
+      isPureVeg: true,
+      address: "Tower Square, Bhawarkua",
+      area: "Bhawarkua",
+      city: "Indore",
+      lat: 22.694,
+      lng: 75.869,
+      phone: "+919826000055",
+      fssaiNumber: "21424000000901",
+      isOpen: true,
+      prepTimeMins: 25,
+      costForTwo: 180,
+      minOrder: 79,
+      approvalStatus: ApprovalStatus.APPROVED,
+    },
+  });
+  if ((await prisma.menuCategory.count({ where: { restaurantId: tiffin1.id } })) === 0) {
+    const c = await prisma.menuCategory.create({ data: { restaurantId: tiffin1.id, name: "Single Tiffins" } });
+    await prisma.menuItem.create({
+      data: { restaurantId: tiffin1.id, categoryId: c.id, name: "Deluxe Home Lunch Tiffin", description: "4 phulka, dal, seasonal sabzi, rice & salad.", price: 95, isVeg: true, isBestseller: true },
+    });
+  }
+  if ((await prisma.mealPlan.count({ where: { restaurantId: tiffin1.id } })) === 0) {
+    await prisma.mealPlan.createMany({
+      data: [
+        { restaurantId: tiffin1.id, name: "Monthly Lunch Tiffin Plan", description: "26 home-style lunches/month • Skip anytime", duration: SubscriptionDuration.MONTHLY, mealSlot: "LUNCH", totalMeals: 26, price: 2499, isVeg: true },
+        { restaurantId: tiffin1.id, name: "Yearly Lunch Saver Plan", description: "312 lunches/year • Best value for office/students", duration: SubscriptionDuration.YEARLY, mealSlot: "LUNCH", totalMeals: 312, price: 24999, isVeg: true },
+      ],
+    });
+  }
+
+  // MESS — Bhawarkua Student Mess
+  const mess1 = await prisma.restaurant.upsert({
+    where: { slug: "bhawarkua-student-mess" },
+    update: { venueType: VenueType.MESS },
+    create: {
+      ownerId: partner.id,
+      zoneId: zoneBhawar.id,
+      name: "Bhawarkua Student Mess",
+      slug: "bhawarkua-student-mess",
+      venueType: VenueType.MESS,
+      description: "Pocket-friendly rotating lunch & dinner menu for hostel/PG students.",
+      cuisines: ["North Indian"],
+      isPureVeg: true,
+      address: "Bholaram Ustad Marg, Bhawarkua",
+      area: "Bhawarkua",
+      city: "Indore",
+      lat: 22.691,
+      lng: 75.867,
+      phone: "+919826000066",
+      fssaiNumber: "21424000000902",
+      isOpen: true,
+      prepTimeMins: 25,
+      costForTwo: 160,
+      minOrder: 69,
+      approvalStatus: ApprovalStatus.APPROVED,
+    },
+  });
+  if ((await prisma.menuCategory.count({ where: { restaurantId: mess1.id } })) === 0) {
+    const c = await prisma.menuCategory.create({ data: { restaurantId: mess1.id, name: "Mess Thalis" } });
+    await prisma.menuItem.create({
+      data: { restaurantId: mess1.id, categoryId: c.id, name: "Student Full Meal Thali", description: "5 roti, dal tadka, sabzi, rice & pickle.", price: 79, isVeg: true, isBestseller: true },
+    });
+  }
+  if ((await prisma.mealPlan.count({ where: { restaurantId: mess1.id } })) === 0) {
+    await prisma.mealPlan.createMany({
+      data: [
+        { restaurantId: mess1.id, name: "Monthly Mess (Lunch + Dinner)", description: "52 wholesome meals/month", duration: SubscriptionDuration.MONTHLY, mealSlot: "BOTH", totalMeals: 52, price: 3299, isVeg: true },
+        { restaurantId: mess1.id, name: "Yearly Mess Pass (Lunch + Dinner)", description: "624 meals/year • Massive student discount", duration: SubscriptionDuration.YEARLY, mealSlot: "BOTH", totalMeals: 624, price: 32999, isVeg: true },
+      ],
+    });
+  }
+
+  // CLOUD_KITCHEN — BowlBox Cloud Kitchen
+  const cloud1 = await prisma.restaurant.upsert({
+    where: { slug: "bowlbox-cloud-kitchen" },
+    update: { venueType: VenueType.CLOUD_KITCHEN },
+    create: {
+      ownerId: partner.id,
+      zoneId: zoneVijay.id,
+      name: "BowlBox Cloud Kitchen",
+      slug: "bowlbox-cloud-kitchen",
+      venueType: VenueType.CLOUD_KITCHEN,
+      description: "Protein-packed rice bowls, rolls & monthly office lunch boxes.",
+      cuisines: ["North Indian", "Chinese", "Biryani"],
+      isPureVeg: false,
+      address: "Scheme 54, Vijay Nagar",
+      area: "Vijay Nagar",
+      city: "Indore",
+      lat: 22.752,
+      lng: 75.894,
+      phone: "+919826000077",
+      fssaiNumber: "21424000000903",
+      isOpen: true,
+      prepTimeMins: 20,
+      costForTwo: 320,
+      minOrder: 99,
+      approvalStatus: ApprovalStatus.APPROVED,
+    },
+  });
+  if ((await prisma.menuCategory.count({ where: { restaurantId: cloud1.id } })) === 0) {
+    const c = await prisma.menuCategory.create({ data: { restaurantId: cloud1.id, name: "Power Bowls" } });
+    await prisma.menuItem.createMany({
+      data: [
+        { restaurantId: cloud1.id, categoryId: c.id, name: "Paneer Makhani Rice Bowl", description: "Creamy paneer gravy over fragrant jeera rice.", price: 179, isVeg: true, isBestseller: true },
+        { restaurantId: cloud1.id, categoryId: c.id, name: "Grilled Chicken Herb Bowl", description: "High-protein bowl with tossed veggies.", price: 219, isVeg: false },
+      ],
+    });
+  }
+  if ((await prisma.mealPlan.count({ where: { restaurantId: cloud1.id } })) === 0) {
+    await prisma.mealPlan.createMany({
+      data: [
+        { restaurantId: cloud1.id, name: "Monthly Cloud Kitchen Lunch Box", description: "26 gourmet bowls/month • Rotating chef menu", duration: SubscriptionDuration.MONTHLY, mealSlot: "LUNCH", totalMeals: 26, price: 3999, isVeg: true },
+        { restaurantId: cloud1.id, name: "Yearly Cloud Kitchen Subscription", description: "312 gourmet bowls/year • Save ₹8,000+", duration: SubscriptionDuration.YEARLY, mealSlot: "LUNCH", totalMeals: 312, price: 39999, isVeg: true },
+      ],
     });
   }
 

@@ -2,43 +2,64 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { API_URL, apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL } from "./lib/api";
 import { SplashScreen } from "./components/SplashScreen";
+import { DineFastLogo } from "./components/DineFastLogo";
 
-function cuisineVisual(cuisines: string[] = []): { emoji: string; bg: string } {
+function venueVisual(venueType?: string, cuisines: string[] = []): { emoji: string; bg: string; label: string } {
+  if (venueType === "CAFE") return { emoji: "☕", bg: "from-zinc-200 via-yellow-100 to-amber-100", label: "Cafe" };
+  if (venueType === "HOTEL") return { emoji: "🏨", bg: "from-zinc-300 via-zinc-100 to-yellow-100", label: "Hotel" };
+  if (venueType === "TIFFIN") return { emoji: "🍱", bg: "from-yellow-200 via-zinc-100 to-amber-50", label: "Tiffin Service" };
+  if (venueType === "MESS") return { emoji: "🥘", bg: "from-zinc-200 via-amber-100 to-yellow-50", label: "Mess" };
+  if (venueType === "CLOUD_KITCHEN") return { emoji: "🥡", bg: "from-zinc-200 via-zinc-100 to-yellow-100", label: "Cloud Kitchen" };
   const s = cuisines.join(" ").toLowerCase();
-  if (s.includes("pizza")) return { emoji: "🍕", bg: "from-amber-200 via-orange-100 to-rose-100" };
-  if (s.includes("biryani")) return { emoji: "🍚", bg: "from-orange-200 via-amber-100 to-yellow-100" };
-  if (s.includes("burger")) return { emoji: "🍔", bg: "from-yellow-200 via-orange-100 to-amber-50" };
-  if (s.includes("chinese")) return { emoji: "🍜", bg: "from-rose-200 via-orange-100 to-amber-50" };
-  if (s.includes("south")) return { emoji: "🥞", bg: "from-emerald-100 via-amber-50 to-orange-100" };
-  if (s.includes("dessert") || s.includes("cake")) return { emoji: "🍰", bg: "from-pink-100 via-rose-100 to-orange-50" };
-  if (s.includes("beverage") || s.includes("coffee")) return { emoji: "🧋", bg: "from-amber-200 via-stone-100 to-orange-100" };
-  return { emoji: "🍛", bg: "from-orange-200 via-amber-100 to-stone-100" };
+  if (s.includes("pizza")) return { emoji: "🍕", bg: "from-yellow-200 via-zinc-100 to-amber-100", label: "Restaurant" };
+  if (s.includes("biryani")) return { emoji: "🍚", bg: "from-amber-200 via-yellow-100 to-zinc-100", label: "Restaurant" };
+  return { emoji: "🍛", bg: "from-yellow-200 via-amber-100 to-zinc-200", label: "Restaurant" };
 }
 
 export default function App() {
   const [token, setToken] = useState<string | null>(getAccessToken());
   const [user, setUser] = useState<any>(null);
   const [healthState, setHealthState] = useState<"CHECKING" | "OK" | "DB_OFF" | "API_OFF">("CHECKING");
-  const catalogRef = useRef<HTMLElement>(null);
+  const diningRef = useRef<HTMLElement>(null);
+  const tiffinRef = useRef<HTMLElement>(null);
+  const dineoutRef = useRef<HTMLElement>(null);
   const socketRef = useRef<Socket | null>(null);
 
-  // Catalog
+  // Catalog & Filters
+  const [locationInput, setLocationInput] = useState("");
   const [area, setArea] = useState("ALL");
   const [query, setQuery] = useState("");
   const [selectedCuisine, setSelectedCuisine] = useState("");
+  const [diningSubFilter, setDiningSubFilter] = useState<"ALL" | "RESTAURANT" | "CAFE" | "HOTEL">("ALL");
+  const [subsSubFilter, setSubsSubFilter] = useState<"ALL" | "TIFFIN" | "MESS" | "CLOUD_KITCHEN">("ALL");
+  const [planDurationFilter, setPlanDurationFilter] = useState<"ALL" | "MONTHLY" | "YEARLY">("ALL");
   const [pureVeg, setPureVeg] = useState(false);
-  const [fastOnly, setFastOnly] = useState(false);
-  const [rating4Plus, setRating4Plus] = useState(false);
-  const [under400, setUnder400] = useState(false);
-  const [sortBy, setSortBy] = useState<"DEFAULT" | "RATING" | "ETA" | "COST">("DEFAULT");
   const [categories, setCategories] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [restaurants, setRestaurants] = useState<any[]>([]);
   const [favIds, setFavIds] = useState<string[]>([]);
+  const [mySubs, setMySubs] = useState<any[]>([]);
   const [loadingHome, setLoadingHome] = useState(true);
   const [pendingCoupon, setPendingCoupon] = useState("");
 
-  // UI & Modals
+  // AI Food Assistant + Voice (ONLY accessible from floating bottom-right button)
+  const [showAI, setShowAI] = useState(false);
+  const [aiBudget, setAiBudget] = useState("200");
+  const [aiDiet, setAiDiet] = useState<"ANY" | "VEG" | "NON_VEG">("VEG");
+  const [aiGroup, setAiGroup] = useState<"ALL" | "DINING" | "TIFFIN_MESS_CLOUD">("ALL");
+  const [aiMood, setAiMood] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [aiResult, setAiResult] = useState<{ summary: string; suggestions: any[] } | null>(null);
+
+  // Dineout table booking modal
+  const [dineoutVenue, setDineoutVenue] = useState<any>(null);
+  const [bookGuests, setBookGuests] = useState("2");
+  const [bookTime, setBookTime] = useState("20:00");
+  const [bookName, setBookName] = useState("");
+
+  // Modals & Drawers
   const [toast, setToast] = useState("");
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"OTP" | "PASSWORD">("OTP");
@@ -67,21 +88,12 @@ export default function App() {
   const [newAddrLine, setNewAddrLine] = useState("");
   const [newAddrArea, setNewAddrArea] = useState("Vijay Nagar");
   const [cookNote, setCookNote] = useState("");
-  const [scheduledFor, setScheduledFor] = useState("");
   const [payMethod, setPayMethod] = useState<"COD" | "RAZORPAY">("COD");
   const [checkoutErr, setCheckoutErr] = useState("");
 
   const [showOrders, setShowOrders] = useState(false);
   const [orders, setOrders] = useState<any[]>([]);
-  const [ratingOrderId, setRatingOrderId] = useState<string | null>(null);
-  const [restStars, setRestStars] = useState(5);
-  const [riderStars, setRiderStars] = useState(5);
-  const [reviewComment, setReviewComment] = useState("");
-
-  const [showSupport, setShowSupport] = useState(false);
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [tktSubject, setTktSubject] = useState("");
-  const [tktMsg, setTktMsg] = useState("");
+  const [showMySubs, setShowMySubs] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -112,13 +124,13 @@ export default function App() {
   const loadCustomerState = async () => {
     if (!getAccessToken()) return;
     try {
-      const [me, cartData, addrList, ordList, favList, tktList] = await Promise.all([
+      const [me, cartData, addrList, ordList, favList, subList] = await Promise.all([
         apiRequest("/auth/me"),
         apiRequest("/cart"),
         apiRequest("/addresses"),
         apiRequest("/orders"),
         apiRequest("/catalog/favourites"),
-        apiRequest("/engagement/tickets"),
+        apiRequest("/subscriptions/mine"),
       ]);
       setUser(me);
       setCart(cartData.cart);
@@ -127,9 +139,9 @@ export default function App() {
       if (addrList?.length && !addrId) setAddrId(addrList[0].id);
       setOrders(ordList || []);
       setFavIds((favList || []).map((f: any) => f.restaurantId));
-      setTickets(tktList || []);
+      setMySubs(subList || []);
     } catch {
-      // Ignore expired token errors until re-login
+      // Token may need refresh
     }
   };
 
@@ -142,6 +154,7 @@ export default function App() {
       setUser(null);
       setCart(null);
       setPricing(null);
+      setMySubs([]);
       return;
     }
     loadCustomerState();
@@ -157,33 +170,129 @@ export default function App() {
     };
   }, [token]);
 
-  const filteredRestaurants = useMemo(() => {
+  const handleLocationChange = (val: string) => {
+    setLocationInput(val);
+    const low = val.toLowerCase();
+    if (low.includes("vijay")) setArea("Vijay Nagar");
+    else if (low.includes("palasia")) setArea("Palasia");
+    else if (low.includes("bhawar")) setArea("Bhawarkua");
+    else if (!val.trim()) setArea("ALL");
+  };
+
+  const detectGpsLocation = () => {
+    if (!navigator.geolocation) {
+      showToast("GPS not supported on this browser");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        setLocationInput("Vijay Nagar, Indore (Detected)");
+        setArea("Vijay Nagar");
+        showToast("Location detected in Indore!");
+      },
+      () => showToast("Allow location permission or type your area manually"),
+    );
+  };
+
+  const matchesSearch = (r: any) => {
+    if (pureVeg && !r.isPureVeg) return false;
+    if (selectedCuisine && !(r.cuisines || []).some((c: string) => c.toLowerCase().includes(selectedCuisine.toLowerCase()))) return false;
     const q = query.trim().toLowerCase();
-    const list = restaurants.filter((r) => {
-      if (pureVeg && !r.isPureVeg) return false;
-      if (fastOnly && (r.prepTimeMins || 30) > 30) return false;
-      if (rating4Plus && Number(r.avgRating || 0) < 4) return false;
-      if (under400 && (r.costForTwo || 400) > 400) return false;
-      if (
-        selectedCuisine &&
-        !(r.cuisines || []).some((c: string) =>
-          c.toLowerCase().includes(selectedCuisine.toLowerCase()),
-        )
-      ) {
-        return false;
+    if (!q) return true;
+    return (
+      r.name.toLowerCase().includes(q) ||
+      (r.cuisines || []).some((c: string) => c.toLowerCase().includes(q)) ||
+      (r.venueType || "").toLowerCase().includes(q) ||
+      (r.area || "").toLowerCase().includes(q)
+    );
+  };
+
+  const diningVenues = useMemo(
+    () =>
+      restaurants.filter(
+        (r) =>
+          ["RESTAURANT", "CAFE", "HOTEL"].includes(r.venueType || "RESTAURANT") &&
+          (diningSubFilter === "ALL" || (r.venueType || "RESTAURANT") === diningSubFilter) &&
+          matchesSearch(r),
+      ),
+    [restaurants, diningSubFilter, pureVeg, selectedCuisine, query],
+  );
+
+  const subVenues = useMemo(
+    () =>
+      restaurants.filter(
+        (r) =>
+          ["TIFFIN", "MESS", "CLOUD_KITCHEN"].includes(r.venueType) &&
+          (subsSubFilter === "ALL" || r.venueType === subsSubFilter) &&
+          matchesSearch(r),
+      ),
+    [restaurants, subsSubFilter, pureVeg, selectedCuisine, query],
+  );
+
+  const runAiAssistant = async (override?: { budget?: string; diet?: string; mood?: string }) => {
+    setAiLoading(true);
+    try {
+      const b = override?.budget ?? aiBudget;
+      const d = override?.diet ?? aiDiet;
+      const m = override?.mood ?? aiMood;
+      const qs = new URLSearchParams({
+        budget: b,
+        diet: d,
+        group: aiGroup,
+        ...(m.trim() ? { mood: m.trim() } : {}),
+      });
+      const data = await apiRequest(`/catalog/ai-suggest?${qs.toString()}`);
+      setAiResult(data);
+    } catch (err: any) {
+      showToast(err.message);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const startVoiceAssistant = () => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast("Voice search is supported on Chrome/Edge/Safari. Please type your craving.");
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    setListening(true);
+    setVoiceTranscript("");
+    rec.onresult = (event: any) => {
+      const text = String(event.results?.[0]?.[0]?.transcript || "").trim();
+      setVoiceTranscript(text);
+      const low = text.toLowerCase();
+      let nextBudget = aiBudget;
+      const numMatch = low.match(/\b(\d{2,4})\b/);
+      if (numMatch) {
+        nextBudget = numMatch[1];
+        setAiBudget(nextBudget);
       }
-      if (!q) return true;
-      return (
-        r.name.toLowerCase().includes(q) ||
-        (r.cuisines || []).some((c: string) => c.toLowerCase().includes(q)) ||
-        (r.area || "").toLowerCase().includes(q)
-      );
-    });
-    if (sortBy === "RATING") return [...list].sort((a, b) => Number(b.avgRating) - Number(a.avgRating));
-    if (sortBy === "ETA") return [...list].sort((a, b) => (a.prepTimeMins || 30) - (b.prepTimeMins || 30));
-    if (sortBy === "COST") return [...list].sort((a, b) => (a.costForTwo || 300) - (b.costForTwo || 300));
-    return list;
-  }, [restaurants, pureVeg, fastOnly, rating4Plus, under400, selectedCuisine, query, sortBy]);
+      let nextDiet = aiDiet;
+      if (low.includes("non veg") || low.includes("non-veg") || low.includes("chicken")) {
+        nextDiet = "NON_VEG";
+        setAiDiet("NON_VEG");
+      } else if (low.includes("veg")) {
+        nextDiet = "VEG";
+        setAiDiet("VEG");
+      }
+      const moodKeywords = ["biryani", "pizza", "coffee", "thali", "mess", "tiffin", "noodles", "cake", "burger", "bowl"];
+      const matchedMood = moodKeywords.find((k) => low.includes(k)) || "";
+      if (matchedMood) setAiMood(matchedMood);
+      setListening(false);
+      runAiAssistant({ budget: nextBudget, diet: nextDiet, mood: matchedMood });
+    };
+    rec.onerror = () => {
+      setListening(false);
+      showToast("Mic access denied or couldn't hear clearly. Try again!");
+    };
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
 
   const openRestaurant = async (id: string) => {
     try {
@@ -194,26 +303,26 @@ export default function App() {
     }
   };
 
-  const toggleFavourite = async (restId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const subscribePlan = async (plan: any) => {
     if (!token) {
       setShowAuth(true);
       return;
     }
-    const res = await apiRequest(`/catalog/favourites/${restId}/toggle`, { method: "POST" });
-    setFavIds((prev) => (res.favourite ? [...prev, restId] : prev.filter((id) => id !== restId)));
+    try {
+      await apiRequest("/subscriptions/subscribe", { method: "POST", body: JSON.stringify({ mealPlanId: plan.id }) });
+      showToast(`Subscribed to ${plan.name} (${plan.duration})!`);
+      await loadCustomerState();
+      setSelectedRest(null);
+      setShowMySubs(true);
+    } catch (err: any) {
+      showToast(err.message);
+    }
   };
 
-  const startGroupOrder = async (restId: string) => {
-    if (!token) {
-      setShowAuth(true);
-      return;
-    }
-    const group = await apiRequest("/orders/group", {
-      method: "POST",
-      body: JSON.stringify({ restaurantId: restId }),
-    });
-    showToast(`Group Order Code: ${group.inviteCode}`);
+  const toggleSubPause = async (id: string) => {
+    await apiRequest(`/subscriptions/${id}/toggle-pause`, { method: "PATCH" });
+    await loadCustomerState();
+    showToast("Subscription updated");
   };
 
   const addToCart = async (
@@ -241,10 +350,7 @@ export default function App() {
       setCustomItem(null);
       if (pendingCoupon) {
         try {
-          const applied = await apiRequest("/cart/coupon", {
-            method: "POST",
-            body: JSON.stringify({ code: pendingCoupon }),
-          });
+          const applied = await apiRequest("/cart/coupon", { method: "POST", body: JSON.stringify({ code: pendingCoupon }) });
           setCart(applied.cart);
           setPricing(applied.pricing);
           setCouponInput(pendingCoupon);
@@ -255,34 +361,20 @@ export default function App() {
           setPendingCoupon("");
         }
       }
-      showToast("Item added to cart");
+      showToast("Added to cart");
     } catch (err: any) {
       if (err.code === "DIFFERENT_RESTAURANT") {
-        const ok = window.confirm("Your cart has items from another restaurant. Replace it?");
-        if (ok) addToCart(menuItemId, { ...opts, replaceExisting: true });
+        if (window.confirm("Cart has items from another kitchen. Replace cart?")) {
+          addToCart(menuItemId, { ...opts, replaceExisting: true });
+        }
         return;
       }
       showToast(err.message);
     }
   };
 
-  const openCustomizeOrAdd = (item: any) => {
-    const hasCustom = (item.variants?.length || 0) > 0 || (item.addons?.length || 0) > 0;
-    if (!hasCustom) {
-      addToCart(item.id);
-      return;
-    }
-    setCustomItem(item);
-    setSelVariant(item.variants?.[0]?.id || "");
-    setSelAddons([]);
-    setItemNote("");
-  };
-
   const updateCartQty = async (cartItemId: string, quantity: number) => {
-    const data = await apiRequest(`/cart/items/${cartItemId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ quantity }),
-    });
+    const data = await apiRequest(`/cart/items/${cartItemId}`, { method: "PATCH", body: JSON.stringify({ quantity }) });
     setCart(data.cart);
     setPricing(data.pricing);
   };
@@ -293,18 +385,13 @@ export default function App() {
     if (!token || !cart || (cart.items || []).length === 0) {
       setPendingCoupon(code);
       setCouponInput(code);
-      showToast(`Code ${code} saved! Add items to apply at checkout.`);
-      catalogRef.current?.scrollIntoView({ behavior: "smooth" });
+      showToast(`Code ${code} saved for checkout!`);
       return;
     }
     try {
-      const data = await apiRequest("/cart/coupon", {
-        method: "POST",
-        body: JSON.stringify({ code }),
-      });
+      const data = await apiRequest("/cart/coupon", { method: "POST", body: JSON.stringify({ code }) });
       setCart(data.cart);
       setPricing(data.pricing);
-      setCouponInput(code);
       showToast(`Coupon ${code} applied!`);
     } catch (err: any) {
       showToast(err.message);
@@ -313,60 +400,34 @@ export default function App() {
 
   const saveNewAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      const created = await apiRequest("/addresses", {
-        method: "POST",
-        body: JSON.stringify({
-          label: "Home",
-          addressLine: newAddrLine,
-          area: newAddrArea,
-          city: "Indore",
-          lat: 22.7533,
-          lng: 75.8937,
-          isDefault: true,
-        }),
-      });
-      setAddresses((prev) => [created, ...prev]);
-      setAddrId(created.id);
-      setNewAddrLine("");
-      setShowNewAddr(false);
-      showToast("Address saved");
-    } catch (err: any) {
-      setCheckoutErr(err.message);
-    }
+    const created = await apiRequest("/addresses", {
+      method: "POST",
+      body: JSON.stringify({ label: "Home", addressLine: newAddrLine, area: newAddrArea, city: "Indore", lat: 22.7533, lng: 75.8937, isDefault: true }),
+    });
+    setAddresses((prev) => [created, ...prev]);
+    setAddrId(created.id);
+    setNewAddrLine("");
+    setShowNewAddr(false);
+    showToast("Address saved");
   };
 
   const placeOrder = async () => {
     setCheckoutErr("");
-    if (!addrId) {
-      setCheckoutErr("Please select or add a delivery address.");
-      return;
-    }
+    if (!addrId) return setCheckoutErr("Please select or add a delivery address.");
     try {
       const order = await apiRequest("/orders", {
         method: "POST",
         headers: { "Idempotency-Key": `web-${Date.now()}` },
-        body: JSON.stringify({
-          addressId: addrId,
-          paymentMethod: payMethod,
-          cookingInstructions: cookNote || undefined,
-          scheduledFor: scheduledFor ? new Date(scheduledFor).toISOString() : undefined,
-        }),
+        body: JSON.stringify({ addressId: addrId, paymentMethod: payMethod, cookingInstructions: cookNote || undefined }),
       });
       socketRef.current?.emit("order:join", order.id);
       if (payMethod === "RAZORPAY") {
-        const payInit = await apiRequest("/payments/razorpay/create-order", {
-          method: "POST",
-          body: JSON.stringify({ orderId: order.id }),
-        });
-        showToast(payInit.mode === "SANDBOX" ? "Order created (Razorpay Sandbox mode)" : "Razorpay checkout ready");
-      } else {
-        showToast(`Order #${order.orderNumber} placed!`);
+        await apiRequest("/payments/razorpay/create-order", { method: "POST", body: JSON.stringify({ orderId: order.id }) });
       }
       setCookNote("");
-      setScheduledFor("");
       setShowCart(false);
       setShowOrders(true);
+      showToast(`Order #${order.orderNumber} placed!`);
       await loadCustomerState();
     } catch (err: any) {
       setCheckoutErr(err.message);
@@ -375,36 +436,23 @@ export default function App() {
 
   const handleSendOtp = async () => {
     setAuthErr("");
-    try {
-      const res = await fetch(`${API_URL}/auth/otp/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
-      });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.message || "OTP send failed");
-      setOtpSent(true);
-      if (j.sandboxOtp) {
-        setSandboxOtp(j.sandboxOtp);
-        setOtp(j.sandboxOtp);
-      }
-    } catch (err: any) {
-      setAuthErr(err.message);
+    const res = await fetch(`${API_URL}/auth/otp/send`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) });
+    const j = await res.json();
+    if (!res.ok) return setAuthErr(j.message || "OTP failed");
+    setOtpSent(true);
+    if (j.sandboxOtp) {
+      setSandboxOtp(j.sandboxOtp);
+      setOtp(j.sandboxOtp);
     }
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthErr("");
     try {
-      const data = await apiRequest("/auth/otp/verify", {
-        method: "POST",
-        body: JSON.stringify({ phone, code: otp }),
-      });
+      const data = await apiRequest("/auth/otp/verify", { method: "POST", body: JSON.stringify({ phone, code: otp }) });
       setTokens(data.accessToken, data.refreshToken);
       setToken(data.accessToken);
       setShowAuth(false);
-      showToast(`Welcome, ${data.user.name}`);
     } catch (err: any) {
       setAuthErr(err.message);
     }
@@ -412,479 +460,534 @@ export default function App() {
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthErr("");
     try {
-      const data = await apiRequest("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
+      const data = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
       setTokens(data.accessToken, data.refreshToken);
       setToken(data.accessToken);
       setShowAuth(false);
-      showToast(`Welcome, ${data.user.name}`);
     } catch (err: any) {
       setAuthErr(err.message);
     }
   };
 
-  const cancelOrder = async (orderId: string) => {
-    if (!window.confirm("Cancel this order?")) return;
-    try {
-      await apiRequest(`/orders/${orderId}/cancel`, {
-        method: "POST",
-        body: JSON.stringify({ reason: "Cancelled by customer" }),
-      });
-      showToast("Order cancelled");
-      await loadCustomerState();
-    } catch (err: any) {
-      showToast(err.message);
-    }
+  const toggleFav = async (restId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!token) return setShowAuth(true);
+    const res = await apiRequest(`/catalog/favourites/${restId}/toggle`, { method: "POST" });
+    setFavIds((prev) => (res.favourite ? [...prev, restId] : prev.filter((id) => id !== restId)));
   };
 
-  const reorder = async (orderId: string) => {
-    await apiRequest(`/orders/${orderId}/reorder`, { method: "POST" });
-    setShowOrders(false);
-    setShowCart(true);
-    await loadCustomerState();
-  };
-
-  const submitReview = async (orderId: string) => {
-    try {
-      await apiRequest("/engagement/reviews", {
-        method: "POST",
-        body: JSON.stringify({
-          orderId,
-          restaurantRating: restStars,
-          deliveryRating: riderStars,
-          comment: reviewComment,
-        }),
-      });
-      setRatingOrderId(null);
-      setReviewComment("");
-      showToast("Review submitted!");
-      await loadCustomerState();
-      await loadHome();
-    } catch (err: any) {
-      showToast(err.message);
-    }
-  };
-
-  const submitTicket = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await apiRequest("/engagement/tickets", {
-        method: "POST",
-        body: JSON.stringify({ category: "Order Issue", subject: tktSubject, message: tktMsg }),
-      });
-      setTktSubject("");
-      setTktMsg("");
-      showToast("Support ticket submitted");
-      await loadCustomerState();
-    } catch (err: any) {
-      showToast(err.message);
-    }
+  const renderCard = (r: any) => {
+    const vis = venueVisual(r.venueType, r.cuisines);
+    const isFav = favIds.includes(r.id);
+    const plans = (r.mealPlans || []) as any[];
+    const monthly = plans.find((p) => p.duration === "MONTHLY");
+    const yearly = plans.find((p) => p.duration === "YEARLY");
+    return (
+      <div key={r.id} onClick={() => openRestaurant(r.id)} className="cursor-pointer group space-y-2.5 bg-white">
+        <div className={`h-44 rounded-3xl bg-gradient-to-br ${vis.bg} relative overflow-hidden flex items-center justify-center shadow-sm border border-zinc-200 group-hover:border-[#FACC15] transition`}>
+          <span className="text-6xl group-hover:scale-110 transition duration-300">{vis.emoji}</span>
+          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#18181B] text-[#FACC15] text-[10px] font-extrabold shadow-sm">
+            {vis.label}
+          </span>
+          <button onClick={(e) => toggleFav(r.id, e)} className="absolute top-3 right-3 h-8 w-8 rounded-full bg-white/95 flex items-center justify-center shadow text-sm">
+            {isFav ? "❤️" : "🤍"}
+          </button>
+          <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-zinc-900/85 to-transparent px-3.5 pb-2.5 flex items-end justify-between text-white">
+            <span className="font-extrabold text-xs uppercase tracking-tight">
+              {monthly ? `FROM ₹${monthly.price}/MO` : coupons[0] ? coupons[0].title : `₹${r.costForTwo} FOR TWO`}
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-[#FACC15] text-[#18181B] text-[10px] font-black">{r.prepTimeMins} min</span>
+          </div>
+        </div>
+        <div className="space-y-0.5 px-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-extrabold text-base truncate text-[#18181B]">{r.name}</h3>
+            <span className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold shrink-0">
+              ★ {Number(r.avgRating || 0) > 0 ? Number(r.avgRating).toFixed(1) : "New"}
+            </span>
+          </div>
+          <p className="text-xs text-zinc-500 truncate">{(r.cuisines || []).join(", ")} • {r.area}</p>
+          {(monthly || yearly) && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {monthly && <span className="px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-[#18181B] text-[10px] font-bold">Monthly ₹{monthly.price}</span>}
+              {yearly && <span className="px-2 py-0.5 rounded-md bg-[#18181B] text-[#FACC15] text-[10px] font-bold">Yearly ₹{yearly.price}</span>}
+            </div>
+          )}
+        </div>
+      </div>
+    );
   };
 
   const cartCount = (cart?.items || []).reduce((s: number, ci: any) => s + ci.quantity, 0);
-  const topOffer = coupons[0];
 
   return (
-    <div className="min-h-screen bg-white text-[#02060C] flex flex-col">
+    <div className="min-h-screen bg-zinc-50 text-[#18181B] flex flex-col pb-24 md:pb-0">
       <SplashScreen />
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[95] bg-[#02060C] text-white px-5 py-3 rounded-2xl text-xs font-bold shadow-2xl">
+        <div className="fixed bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 z-[95] bg-[#18181B] text-[#FACC15] px-5 py-3 rounded-2xl text-xs font-extrabold shadow-2xl border border-[#FACC15]/40 max-w-[90vw] text-center">
           {toast}
         </div>
       )}
 
-      {/* ORANGE SWIGGY-STYLE HERO + HEADER */}
-      <div className="bg-[#FF5200] text-white relative overflow-hidden">
-        <header className="max-w-7xl mx-auto px-5 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => { setSelectedCuisine(""); setQuery(""); }}>
-            <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center shadow-sm">
-              <svg viewBox="0 0 64 64" className="h-6 w-6" fill="none">
-                <path d="M16 14h15c11 0 19 8 19 18s-8 18-19 18H16V14z" fill="#FF5200" />
-                <path d="M26 23v18M31 23v9c0 2.5-2.2 4.5-5 4.5s-5-2-5-4.5v-9M39 23v18" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="text-xl font-extrabold tracking-tight">DINE FAST</span>
+      {/* YELLOW + CHARCOAL GREY HERO & HEADER */}
+      <div className="bg-gradient-to-br from-[#FACC15] via-[#FDE047] to-[#EAB308] border-b border-zinc-200">
+        <header className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+          <div className="cursor-pointer" onClick={() => { setSelectedCuisine(""); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            <DineFastLogo size={40} subtitle="Food at Your Doorstep" />
           </div>
 
-          <nav className="flex items-center gap-3 md:gap-6 text-sm font-bold">
-            <a href="http://localhost:5173" target="_blank" rel="noreferrer" className="hidden md:inline hover:opacity-85">
-              Partner with us
-            </a>
-            <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="hidden sm:inline hover:opacity-85">
-              Orders{orders.length > 0 ? ` (${orders.length})` : ""}
+          <nav className="flex items-center gap-2 sm:gap-3 text-xs font-extrabold">
+            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="hidden md:inline px-3 py-2 rounded-xl text-[#18181B] hover:bg-zinc-900/10">
+              Dineout
             </button>
-            <button onClick={() => (token ? setShowSupport(true) : setShowAuth(true))} className="hidden sm:inline hover:opacity-85">
-              Help
+            <button onClick={() => (token ? setShowMySubs(true) : setShowAuth(true))} className="hidden md:inline px-3 py-2 rounded-xl bg-zinc-900/10 hover:bg-zinc-900/20">
+              My Plans ({mySubs.length})
             </button>
-            <button
-              onClick={() => (token ? setShowCart(true) : setShowAuth(true))}
-              className="px-4 py-2.5 rounded-2xl border border-white/60 hover:bg-white/10 transition text-xs font-extrabold"
-            >
-              Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+            <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="hidden sm:inline px-3 py-2 rounded-xl bg-white/80 hover:bg-white shadow-sm">
+              Orders ({orders.length})
+            </button>
+            <button onClick={() => (token ? setShowCart(true) : setShowAuth(true))} className="px-3.5 py-2 rounded-xl bg-white hover:bg-zinc-100 shadow-sm min-h-[40px]">
+              🛒 {cartCount}
             </button>
             {user ? (
-              <button
-                onClick={() => { clearTokens(); setToken(null); showToast("Signed out"); }}
-                className="px-5 py-2.5 rounded-2xl bg-[#02060C] text-white text-xs font-extrabold hover:bg-slate-800 transition"
-              >
+              <button onClick={() => { clearTokens(); setToken(null); }} className="px-3 py-2 rounded-xl bg-[#18181B] text-white min-h-[40px]">
                 Logout
               </button>
             ) : (
-              <button
-                onClick={() => setShowAuth(true)}
-                className="px-5 py-2.5 rounded-2xl bg-[#02060C] text-white text-xs font-extrabold hover:bg-slate-800 transition"
-              >
+              <button onClick={() => setShowAuth(true)} className="px-4 py-2 rounded-xl bg-[#18181B] text-[#FACC15] min-h-[40px]">
                 Sign in
               </button>
             )}
           </nav>
         </header>
 
-        {/* Hero Center */}
-        <div className="max-w-5xl mx-auto px-5 pt-8 pb-12 text-center space-y-6">
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight">
-            Order food online. Discover best restaurants. DINE FAST it!
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-10 sm:pb-12 text-center space-y-5">
+          <h1 className="text-2xl sm:text-5xl font-black leading-tight tracking-tight text-[#18181B]">
+            Order food, book Dineout tables &amp; subscribe daily meals in Indore.
           </h1>
 
-          {/* Side-by-side Location + Search */}
-          <div className="max-w-3xl mx-auto grid sm:grid-cols-[240px_1fr] gap-3">
-            <div className="bg-white text-[#02060C] rounded-2xl px-4 h-14 flex items-center gap-2 shadow-lg">
-              <span className="text-[#FF5200] text-lg">📍</span>
-              <select
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                className="w-full bg-transparent text-sm font-bold focus:outline-none cursor-pointer"
-              >
-                <option value="ALL">Indore (All Zones)</option>
-                <option value="Vijay Nagar">Vijay Nagar, Indore</option>
-                <option value="Palasia">Palasia, Indore</option>
-                <option value="Bhawarkua">Bhawarkua, Indore</option>
-              </select>
+          {/* Editable Delivery Location + Search */}
+          <div className="max-w-3xl mx-auto grid sm:grid-cols-[260px_1fr] gap-3">
+            <div className="bg-white rounded-2xl px-3.5 h-14 flex items-center gap-2 shadow-lg border border-zinc-200">
+              <button onClick={detectGpsLocation} title="Detect GPS location" className="text-lg shrink-0">📍</button>
+              <input
+                list="indore-locations"
+                value={locationInput}
+                onChange={(e) => handleLocationChange(e.target.value)}
+                placeholder="Enter your delivery location"
+                className="w-full bg-transparent text-sm font-semibold focus:outline-none placeholder:text-zinc-400"
+              />
+              <datalist id="indore-locations">
+                <option value="Vijay Nagar, Indore" />
+                <option value="Palasia, Indore" />
+                <option value="Bhawarkua, Indore" />
+                <option value="AB Road, Indore" />
+              </datalist>
             </div>
-            <div className="bg-white text-[#02060C] rounded-2xl px-4 h-14 flex items-center gap-2 shadow-lg">
+            <div className="bg-white rounded-2xl px-3.5 h-14 flex items-center gap-2 shadow-lg border border-zinc-200">
+              <span className="text-zinc-400">🔍</span>
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && catalogRef.current?.scrollIntoView({ behavior: "smooth" })}
-                placeholder="Search for restaurant, item or more"
-                className="w-full bg-transparent text-sm font-medium focus:outline-none placeholder:text-slate-400"
+                placeholder="Search for restaurant, mess, item or more"
+                className="w-full bg-transparent text-sm font-medium focus:outline-none placeholder:text-zinc-400"
               />
-              <span className="text-slate-400 text-lg">🔍</span>
+              <button onClick={() => setPureVeg((v) => !v)} className={`px-3 py-1.5 rounded-xl text-[11px] font-black border whitespace-nowrap ${pureVeg ? "bg-emerald-600 text-white border-emerald-600" : "bg-zinc-100 border-zinc-300 text-zinc-700"}`}>
+                ● VEG
+              </button>
             </div>
           </div>
 
-          {/* 3 Clean Quick-Action Cards (Swiggy-style white rounded tiles) */}
-          <div className="grid sm:grid-cols-3 gap-4 pt-2 text-left text-[#02060C]">
-            <button
-              onClick={() => { setPureVeg(false); setSelectedCuisine(""); setSortBy("DEFAULT"); catalogRef.current?.scrollIntoView({ behavior: "smooth" }); }}
-              className="bg-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36"
-            >
+          {/* 3 Clean Hero Entry Cards (AI removed -> DINEOUT added!) */}
+          <div className="grid sm:grid-cols-3 gap-3.5 sm:gap-4 pt-2 text-left">
+            <button onClick={() => diningRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-white rounded-3xl p-5 shadow-xl border border-zinc-200 hover:-translate-y-0.5 transition flex flex-col justify-between h-36">
               <div>
-                <div className="text-lg font-extrabold tracking-tight">FOOD DELIVERY</div>
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">From Indore kitchens</div>
+                <div className="text-base font-black text-[#18181B]">RESTAURANTS, CAFES &amp; HOTELS</div>
+                <div className="text-xs text-zinc-500 font-semibold">Fresh food delivery nearby</div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-full bg-orange-50 text-[#FF5200] text-[11px] font-extrabold">
-                  {topOffer ? topOffer.title : "FAST DELIVERY"}
-                </span>
-                <span className="text-3xl">🍛</span>
+              <div className="flex justify-between items-center">
+                <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#18181B] text-[11px] font-extrabold">{diningVenues.length} Live</span>
+                <span className="text-3xl">🏨</span>
               </div>
             </button>
 
-            <button
-              onClick={() => topOffer ? applyCoupon(topOffer.code) : catalogRef.current?.scrollIntoView({ behavior: "smooth" })}
-              className="bg-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36"
-            >
+            <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-[#18181B] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36">
               <div>
-                <div className="text-lg font-extrabold tracking-tight">BEST OFFERS</div>
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Tap to apply coupon</div>
+                <div className="text-base font-black text-[#FACC15]">TIFFIN, MESS &amp; CLOUD KITCHEN</div>
+                <div className="text-xs text-zinc-300 font-semibold">Flexible meal plans</div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">
-                  {topOffer ? topOffer.code : "FLAT DISCOUNTS"}
-                </span>
-                <span className="text-3xl">🏷️</span>
+              <div className="flex justify-between items-center">
+                <span className="px-2.5 py-1 rounded-full bg-[#FACC15] text-[#18181B] text-[11px] font-extrabold">Monthly &amp; Yearly</span>
+                <span className="text-3xl">🍱</span>
               </div>
             </button>
 
-            <button
-              onClick={() => { setSortBy("RATING"); setRating4Plus(false); catalogRef.current?.scrollIntoView({ behavior: "smooth" }); }}
-              className="bg-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36"
-            >
+            <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-gradient-to-br from-[#27272A] to-[#3F3F46] text-white rounded-3xl p-5 shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between h-36">
               <div>
-                <div className="text-lg font-extrabold tracking-tight">TOP RATED</div>
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Customer favourites</div>
+                <div className="text-base font-black text-white">DINEOUT</div>
+                <div className="text-xs text-zinc-300 font-semibold">Book tables at top spots</div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-full bg-orange-50 text-[#FF5200] text-[11px] font-extrabold">
-                  VERIFIED REVIEWS
-                </span>
-                <span className="text-3xl">⭐</span>
+              <div className="flex justify-between items-center">
+                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[#FACC15] text-[11px] font-extrabold border border-white/20">Reserve Table</span>
+                <span className="text-3xl">🍽️</span>
               </div>
             </button>
           </div>
         </div>
       </div>
 
-      {/* MAIN CLEAN WHITE CATALOG */}
-      <main ref={catalogRef} className="max-w-7xl mx-auto w-full px-5 py-10 space-y-12 flex-1">
+      {/* MAIN CONTENT (Alternating White & Soft Grey Sections) */}
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-9 space-y-12 flex-1">
         {healthState !== "CHECKING" && healthState !== "OK" && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-xs font-semibold text-amber-900">
-            {healthState === "DB_OFF"
-              ? "PostgreSQL connected nahi hai. Apne CMD mein ek baar SETUP_DATABASE.bat chalao — turant saare Indore restaurants aur menu live aa jayenge."
-              : "Backend API (port 5000) abhi offline hai. START_DINEFAST.bat chala kar API start karo."}
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-bold text-amber-900">
+            {healthState === "DB_OFF" ? "Database offline — run SETUP_DATABASE.bat once to sync Neon PostgreSQL." : "Backend API (port 5000) offline — run START_DINEFAST.bat."}
           </div>
         )}
 
-        {/* Section 1: Food Categories */}
+        {/* BIGGER EXPLORE BY CRAVING */}
         {categories.length > 0 && (
           <section className="space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-extrabold tracking-tight">Order our best food options</h2>
-              {selectedCuisine && (
-                <button onClick={() => setSelectedCuisine("")} className="text-xs font-bold text-[#FF5200]">
-                  Clear filter ✕
-                </button>
-              )}
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl sm:text-2xl font-black text-[#18181B]">Explore by craving</h2>
+              {selectedCuisine && <button onClick={() => setSelectedCuisine("")} className="text-xs font-bold underline text-zinc-600">Clear</button>}
             </div>
-            <div className="flex gap-6 overflow-x-auto no-scrollbar pb-2">
+            <div className="flex gap-5 sm:gap-7 overflow-x-auto no-scrollbar pb-2">
               {categories.map((c) => {
                 const active = selectedCuisine === c.name;
                 return (
-                  <button
-                    key={c.id}
-                    onClick={() => setSelectedCuisine(active ? "" : c.name)}
-                    className="flex flex-col items-center gap-2 shrink-0 w-24 group"
-                  >
+                  <button key={c.id} onClick={() => setSelectedCuisine(active ? "" : c.name)} className="flex flex-col items-center gap-2.5 shrink-0 w-28 sm:w-32 group">
                     <div
-                      className={`h-20 w-20 rounded-full flex items-center justify-center text-4xl transition ${
+                      className={`h-24 w-24 sm:h-28 sm:w-28 rounded-3xl flex items-center justify-center text-5xl sm:text-6xl border-2 transition shadow-sm ${
                         active
-                          ? "bg-[#FF5200] shadow-lg scale-105"
-                          : "bg-orange-50 group-hover:bg-orange-100"
+                          ? "bg-[#FACC15] border-[#18181B] shadow-md scale-105"
+                          : "bg-zinc-100 border-zinc-200 group-hover:bg-yellow-100 group-hover:border-[#FACC15]"
                       }`}
                     >
                       {c.emoji}
                     </div>
-                    <span className={`text-sm font-bold text-center ${active ? "text-[#FF5200]" : "text-slate-700"}`}>
+                    <span className={`text-xs sm:text-sm font-extrabold truncate w-full text-center ${active ? "text-[#18181B]" : "text-zinc-700"}`}>
                       {c.name}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <hr className="border-slate-200" />
           </section>
         )}
 
-        {/* Section 2: Top Restaurants Carousel */}
-        {restaurants.length > 0 && (
-          <section className="space-y-5">
-            <h2 className="text-2xl font-extrabold tracking-tight">
-              Top restaurant chains in {area === "ALL" ? "Indore" : area}
-            </h2>
-            <div className="flex gap-6 overflow-x-auto no-scrollbar pb-2">
-              {restaurants.slice(0, 6).map((r) => {
-                const vis = cuisineVisual(r.cuisines);
-                return (
-                  <div
-                    key={r.id}
-                    onClick={() => openRestaurant(r.id)}
-                    className="w-72 shrink-0 cursor-pointer group space-y-2.5"
-                  >
-                    <div className={`h-44 rounded-2xl bg-gradient-to-br ${vis.bg} relative overflow-hidden flex items-center justify-center shadow-sm`}>
-                      <span className="text-6xl group-hover:scale-110 transition duration-300">{vis.emoji}</span>
-                      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3.5 pb-2.5 flex items-end">
-                        <span className="text-white font-extrabold text-sm tracking-tight uppercase">
-                          {topOffer ? topOffer.title : `FROM ₹${r.minOrder || 99}`}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-0.5 px-1">
-                      <h3 className="font-extrabold text-base truncate">{r.name}</h3>
-                      <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                        <span className="h-5 w-5 rounded-full bg-emerald-600 text-white text-[10px] inline-flex items-center justify-center">★</span>
-                        <span>{Number(r.avgRating || 0) > 0 ? Number(r.avgRating).toFixed(1) : "New"}</span>
-                        <span className="text-slate-400">•</span>
-                        <span>{r.prepTimeMins}-{r.prepTimeMins + 5} mins</span>
-                      </div>
-                      <p className="text-xs text-slate-500 truncate">{(r.cuisines || []).join(", ")}</p>
-                      <p className="text-xs text-slate-500">{r.area}</p>
-                    </div>
-                  </div>
-                );
-              })}
+        {/* SECTION A: RESTAURANTS, CAFES & HOTELS */}
+        <section ref={diningRef} className="space-y-5 bg-white border border-zinc-200 rounded-3xl p-5 sm:p-7 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black">Restaurants, Cafes &amp; Hotels</h2>
+              <p className="text-xs text-zinc-500">Top dining spots delivering across Indore</p>
             </div>
-            <hr className="border-slate-200" />
-          </section>
-        )}
-
-        {/* Section 3: Full Filterable Grid */}
-        <section className="space-y-5">
-          <h2 className="text-2xl font-extrabold tracking-tight">
-            Restaurants with online food delivery in {area === "ALL" ? "Indore" : area}
-          </h2>
-
-          {/* Crisp Swiggy Filter Pills */}
-          <div className="flex flex-wrap gap-2.5">
-            <button onClick={() => setPureVeg((v) => !v)} className={`px-4 py-2 rounded-full text-xs font-bold border transition ${pureVeg ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-300 text-slate-700 hover:border-slate-500"}`}>
-              Pure Veg
-            </button>
-            <button onClick={() => setFastOnly((v) => !v)} className={`px-4 py-2 rounded-full text-xs font-bold border transition ${fastOnly ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-300 text-slate-700 hover:border-slate-500"}`}>
-              Fast Delivery
-            </button>
-            <button onClick={() => setRating4Plus((v) => !v)} className={`px-4 py-2 rounded-full text-xs font-bold border transition ${rating4Plus ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-300 text-slate-700 hover:border-slate-500"}`}>
-              Ratings 4.0+
-            </button>
-            <button onClick={() => setUnder400((v) => !v)} className={`px-4 py-2 rounded-full text-xs font-bold border transition ${under400 ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-300 text-slate-700 hover:border-slate-500"}`}>
-              Less than ₹400
-            </button>
-            <button onClick={() => setSortBy((s) => (s === "COST" ? "DEFAULT" : "COST"))} className={`px-4 py-2 rounded-full text-xs font-bold border transition ${sortBy === "COST" ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-300 text-slate-700 hover:border-slate-500"}`}>
-              Cost: Low to High
-            </button>
-          </div>
-
-          {loadingHome ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="space-y-2 animate-pulse">
-                  <div className="h-44 rounded-2xl bg-slate-100" />
-                  <div className="h-4 w-2/3 rounded bg-slate-100" />
-                  <div className="h-3 w-1/2 rounded bg-slate-100" />
-                </div>
+            <div className="flex flex-wrap gap-2">
+              {(["ALL", "RESTAURANT", "CAFE", "HOTEL"] as const).map((f) => (
+                <button key={f} onClick={() => setDiningSubFilter(f)} className={`px-3.5 py-1.5 rounded-full text-xs font-bold border min-h-[36px] ${diningSubFilter === f ? "bg-[#18181B] text-[#FACC15] border-[#18181B]" : "bg-zinc-100 border-zinc-300 text-zinc-700"}`}>
+                  {f === "ALL" ? "All" : f === "RESTAURANT" ? "Restaurants" : f === "CAFE" ? "Cafes" : "Hotels"}
+                </button>
               ))}
             </div>
-          ) : filteredRestaurants.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500">
-              No matching restaurants found. Try clearing your filters.
-            </div>
+          </div>
+          {loadingHome ? (
+            <div className="py-10 text-center text-sm text-zinc-500">Loading...</div>
+          ) : diningVenues.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500">No venues matched.</div>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {filteredRestaurants.map((r) => {
-                const vis = cuisineVisual(r.cuisines);
-                const isFav = favIds.includes(r.id);
-                return (
-                  <div key={r.id} onClick={() => openRestaurant(r.id)} className="cursor-pointer group space-y-2.5">
-                    <div className={`h-44 rounded-2xl bg-gradient-to-br ${vis.bg} relative overflow-hidden flex items-center justify-center shadow-sm`}>
-                      <span className="text-6xl group-hover:scale-110 transition duration-300">{vis.emoji}</span>
-                      <button
-                        onClick={(e) => toggleFavourite(r.id, e)}
-                        className="absolute top-3 right-3 h-8 w-8 rounded-full bg-white/90 flex items-center justify-center text-sm shadow"
-                        title="Favourite"
-                      >
-                        {isFav ? "❤️" : "🤍"}
-                      </button>
-                      {r.isPureVeg && (
-                        <span className="absolute top-3 left-3 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">
-                          PURE VEG
-                        </span>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-3.5 pb-2.5 flex items-end justify-between text-white">
-                        <span className="font-extrabold text-xs uppercase tracking-tight">
-                          {r.isOpen ? (topOffer ? topOffer.title : `₹${r.costForTwo} FOR TWO`) : "CLOSED"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-0.5 px-1">
-                      <h3 className="font-extrabold text-base truncate">{r.name}</h3>
-                      <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                        <span className="h-5 w-5 rounded-full bg-emerald-600 text-white text-[10px] inline-flex items-center justify-center">★</span>
-                        <span>{Number(r.avgRating || 0) > 0 ? Number(r.avgRating).toFixed(1) : "New"}</span>
-                        <span className="text-slate-400">•</span>
-                        <span>{r.prepTimeMins}-{r.prepTimeMins + 5} mins</span>
-                      </div>
-                      <p className="text-xs text-slate-500 truncate">{(r.cuisines || []).join(", ")}</p>
-                      <p className="text-xs text-slate-500">{r.area} • ₹{r.costForTwo} for two</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{diningVenues.map(renderCard)}</div>
           )}
+        </section>
+
+        {/* SECTION B: TIFFIN SERVICE, MESS & CLOUD KITCHEN */}
+        <section ref={tiffinRef} className="space-y-5 bg-zinc-100 border border-zinc-200 rounded-3xl p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black">Tiffin Service, Mess &amp; Cloud Kitchen</h2>
+              <p className="text-xs text-zinc-600">Single meals plus <strong>Monthly &amp; Yearly Subscriptions</strong></p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(["ALL", "TIFFIN", "MESS", "CLOUD_KITCHEN"] as const).map((f) => (
+                <button key={f} onClick={() => setSubsSubFilter(f)} className={`px-3.5 py-1.5 rounded-full text-xs font-bold border min-h-[36px] ${subsSubFilter === f ? "bg-[#FACC15] text-[#18181B] border-[#18181B]" : "bg-white border-zinc-300 text-zinc-700"}`}>
+                  {f === "ALL" ? "All" : f === "TIFFIN" ? "Tiffin Service" : f === "MESS" ? "Mess" : "Cloud Kitchen"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {subVenues.length > 0 && (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">{subVenues.map(renderCard)}</div>
+          )}
+
+          {/* Monthly & Yearly Plans */}
+          <div className="bg-[#18181B] text-white rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-black text-base text-[#FACC15]">Monthly &amp; Yearly Meal Plans</h3>
+              <div className="flex gap-1.5 text-xs font-bold">
+                {(["ALL", "MONTHLY", "YEARLY"] as const).map((d) => (
+                  <button key={d} onClick={() => setPlanDurationFilter(d)} className={`px-3 py-1 rounded-full ${planDurationFilter === d ? "bg-[#FACC15] text-[#18181B]" : "bg-zinc-800 text-zinc-300"}`}>{d}</button>
+                ))}
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {subVenues
+                .flatMap((v) => (v.mealPlans || []).map((p: any) => ({ ...p, venueName: v.name })))
+                .filter((p: any) => planDurationFilter === "ALL" || p.duration === planDurationFilter)
+                .map((p: any) => (
+                  <div key={p.id} className="bg-zinc-800/90 border border-zinc-700 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-black ${p.duration === "YEARLY" ? "bg-[#FACC15] text-[#18181B]" : "bg-zinc-700 text-white"}`}>
+                        {p.duration} • {p.mealSlot}
+                      </span>
+                      <div className="font-black text-sm mt-2">{p.name}</div>
+                      <div className="text-[11px] text-zinc-400">{p.venueName} • {p.totalMeals} meals</div>
+                      <div className="text-xl font-black text-[#FACC15] mt-2">₹{p.price}</div>
+                    </div>
+                    <button onClick={() => subscribePlan(p)} className="w-full py-2.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black min-h-[42px]">
+                      Subscribe {p.duration === "YEARLY" ? "Yearly" : "Monthly"} →
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION C: DINEOUT (Table Reservations) */}
+        <section ref={dineoutRef} className="space-y-5 bg-white border border-zinc-200 rounded-3xl p-5 sm:p-7 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black">🍽️ Dineout — Book a Table in Indore</h2>
+              <p className="text-xs text-zinc-500">Reserve tables at verified Restaurants, Cafes &amp; Hotels</p>
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {diningVenues.map((v) => {
+              const vis = venueVisual(v.venueType, v.cuisines);
+              return (
+                <div key={v.id} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold text-zinc-500 uppercase">{vis.label} • {v.area}</div>
+                    <div className="font-black text-sm truncate">{v.name}</div>
+                    <div className="text-[11px] text-zinc-500">₹{v.costForTwo} for two</div>
+                  </div>
+                  <button
+                    onClick={() => { setDineoutVenue(v); setBookName(user?.name || ""); }}
+                    className="px-4 py-2 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black shrink-0 min-h-[40px]"
+                  >
+                    Book Table
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </section>
       </main>
 
-      {/* Clean Footer */}
-      <footer className="bg-[#F0F0F5] border-t border-slate-200 mt-12">
-        <div className="max-w-7xl mx-auto px-5 py-10 grid sm:grid-cols-3 gap-8 text-sm text-slate-600">
-          <div className="space-y-2">
-            <div className="text-xl font-extrabold text-[#FF5200]">DINE FAST</div>
-            <p className="text-xs">Food at Your Doorstep. Serving Indore, Madhya Pradesh.</p>
+      {/* Footer */}
+      <footer className="bg-[#18181B] text-zinc-300 mt-10">
+        <div className="max-w-7xl mx-auto px-5 py-10 grid sm:grid-cols-3 gap-8 text-xs">
+          <div>
+            <DineFastLogo dark size={38} subtitle="Food at Your Doorstep" />
+            <p className="mt-3 text-zinc-400">Restaurants • Cafes • Hotels • Dineout • Mess • Tiffin • Cloud Kitchens in Indore.</p>
           </div>
-          <div className="space-y-1.5 text-xs">
-            <div className="font-extrabold text-[#02060C] text-sm mb-2">Service Areas</div>
-            <div>Vijay Nagar, Indore</div>
-            <div>Palasia, Indore</div>
-            <div>Bhawarkua, Indore</div>
+          <div className="space-y-1">
+            <div className="font-bold text-white text-sm mb-2">Zones</div>
+            <div>Vijay Nagar, Indore</div><div>Palasia, Indore</div><div>Bhawarkua, Indore</div>
           </div>
-          <div className="space-y-1.5 text-xs">
-            <div className="font-extrabold text-[#02060C] text-sm mb-2">Portals</div>
-            <div><a href="http://localhost:5173" target="_blank" rel="noreferrer" className="hover:text-[#FF5200]">Restaurant Partner Panel</a></div>
-            <div><a href="http://localhost:5174" target="_blank" rel="noreferrer" className="hover:text-[#FF5200]">Super Admin Panel</a></div>
-            <div><a href="http://localhost:5000/api-docs" target="_blank" rel="noreferrer" className="hover:text-[#FF5200]">API Documentation (Swagger)</a></div>
+          <div className="space-y-1">
+            <div className="font-bold text-white text-sm mb-2">Dashboards</div>
+            <div><a href="http://localhost:5173" target="_blank" rel="noreferrer" className="hover:text-[#FACC15]">Restaurant Partner Panel (5173)</a></div>
+            <div><a href="http://localhost:5174" target="_blank" rel="noreferrer" className="hover:text-[#FACC15]">Super Admin &amp; Reports (5174)</a></div>
+            <div><a href="http://localhost:5000/api-docs" target="_blank" rel="noreferrer" className="hover:text-[#FACC15]">Swagger API Docs (5000)</a></div>
           </div>
         </div>
       </footer>
 
-      {/* Menu Modal */}
+      {/* ONLY SINGLE FLOATING AI + VOICE ASSISTANT BUTTON (Bottom Right, above mobile nav) */}
+      <button
+        onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }}
+        className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 h-14 px-5 rounded-full bg-[#18181B] text-[#FACC15] font-black text-xs shadow-2xl border-2 border-[#FACC15] hover:scale-105 transition flex items-center gap-2"
+        aria-label="Open AI Food Assistant with Voice"
+      >
+        <span className="text-base">🎤</span>
+        <span>AI Assistant</span>
+      </button>
+
+      {/* iOS / Android Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-zinc-200 px-2 pt-2 safe-pb grid grid-cols-5 text-[10px] font-bold text-zinc-600">
+        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex flex-col items-center gap-0.5 py-1 text-[#18181B]">
+          <span className="text-lg">🏠</span>Home
+        </button>
+        <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="flex flex-col items-center gap-0.5 py-1">
+          <span className="text-lg">🍽️</span>Dineout
+        </button>
+        <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="flex flex-col items-center gap-0.5 py-1">
+          <span className="text-lg">🍱</span>Mess
+        </button>
+        <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="flex flex-col items-center gap-0.5 py-1">
+          <span className="text-lg">📦</span>Orders
+        </button>
+        <button onClick={() => (token ? setShowCart(true) : setShowAuth(true))} className="flex flex-col items-center gap-0.5 py-1">
+          <span className="text-lg">🛒</span>Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+        </button>
+      </nav>
+
+      {/* DINEOUT TABLE BOOKING MODAL */}
+      {dineoutVenue && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <h2 className="font-black text-lg">Reserve Table</h2>
+              <button onClick={() => setDineoutVenue(null)} className="text-xs font-bold">✕</button>
+            </div>
+            <div className="bg-zinc-100 rounded-2xl p-3 text-xs">
+              <div className="font-black text-sm">{dineoutVenue.name}</div>
+              <div className="text-zinc-500">{dineoutVenue.area} • {dineoutVenue.venueType}</div>
+            </div>
+            <input value={bookName} onChange={(e) => setBookName(e.target.value)} placeholder="Your name" className="w-full border border-zinc-300 rounded-xl px-3 py-2.5 text-sm" />
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <label className="font-bold">Guests
+                <select value={bookGuests} onChange={(e) => setBookGuests(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2">
+                  {[2, 3, 4, 6, 8].map((n) => <option key={n} value={n}>{n} Guests</option>)}
+                </select>
+              </label>
+              <label className="font-bold">Time
+                <input type="time" value={bookTime} onChange={(e) => setBookTime(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2" />
+              </label>
+            </div>
+            <button
+              onClick={() => {
+                showToast(`Table request saved (preview) for ${bookGuests} guests at ${dineoutVenue.name}, ${bookTime}!`);
+                setDineoutVenue(null);
+              }}
+              className="w-full py-3 rounded-xl bg-[#FACC15] text-[#18181B] font-black text-sm"
+            >
+              Confirm Table Request
+            </button>
+            <p className="text-[10px] text-center text-zinc-400">Preview reservation — restaurant phone confirmation applies before live launch.</p>
+          </div>
+        </div>
+      )}
+
+      {/* AI FOOD ASSISTANT WITH VOICE DRAWER */}
+      {showAI && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-lg font-black">AI Food Assistant</h2>
+                <p className="text-[11px] text-zinc-500">Speak or choose budget &amp; preferences for real menu picks</p>
+              </div>
+              <button onClick={() => setShowAI(false)} className="px-3 py-1 rounded-lg border text-xs font-bold">✕</button>
+            </div>
+
+            {/* VOICE INPUT BAR */}
+            <div className="bg-[#18181B] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div className="text-xs min-w-0">
+                <div className="font-black text-[#FACC15]">{listening ? "Listening..." : "Try Voice Search"}</div>
+                <div className="text-zinc-300 truncate">
+                  {voiceTranscript || 'Say: "veg biryani under 200" or "cold coffee"'}
+                </div>
+              </div>
+              <button
+                onClick={startVoiceAssistant}
+                className={`h-12 w-12 rounded-full flex items-center justify-center text-xl shrink-0 transition ${
+                  listening ? "bg-rose-600 animate-pulse text-white" : "bg-[#FACC15] text-[#18181B]"
+                }`}
+                title="Speak to AI Food Assistant"
+              >
+                🎤
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <label className="font-bold">Budget (₹)
+                <select value={aiBudget} onChange={(e) => setAiBudget(e.target.value)} className="mt-1 w-full border rounded-xl px-2 py-2 bg-zinc-50">
+                  <option value="100">Under ₹100</option>
+                  <option value="180">Under ₹180</option>
+                  <option value="250">Under ₹250</option>
+                  <option value="400">Under ₹400</option>
+                </select>
+              </label>
+              <label className="font-bold">Diet
+                <select value={aiDiet} onChange={(e) => setAiDiet(e.target.value as any)} className="mt-1 w-full border rounded-xl px-2 py-2 bg-zinc-50">
+                  <option value="VEG">Veg Only</option>
+                  <option value="NON_VEG">Non-Veg</option>
+                  <option value="ANY">Any</option>
+                </select>
+              </label>
+              <label className="font-bold">Category
+                <select value={aiGroup} onChange={(e) => setAiGroup(e.target.value as any)} className="mt-1 w-full border rounded-xl px-2 py-2 bg-zinc-50">
+                  <option value="ALL">Everything</option>
+                  <option value="DINING">Restaurants/Cafes/Hotels</option>
+                  <option value="TIFFIN_MESS_CLOUD">Tiffin/Mess/Cloud</option>
+                </select>
+              </label>
+              <label className="font-bold">Craving
+                <input value={aiMood} onChange={(e) => setAiMood(e.target.value)} placeholder="coffee, biryani" className="mt-1 w-full border rounded-xl px-2 py-2" />
+              </label>
+            </div>
+            <button onClick={() => runAiAssistant()} disabled={aiLoading} className="w-full py-2.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] font-black text-xs min-h-[42px]">
+              {aiLoading ? "Finding best dishes..." : "Suggest Best Food for Me →"}
+            </button>
+            {aiResult && (
+              <div className="space-y-2.5">
+                <div className="bg-yellow-50 border border-yellow-300 rounded-xl px-3.5 py-2 text-xs font-bold">{aiResult.summary}</div>
+                {aiResult.suggestions.map((s) => (
+                  <div key={s.id} className="border border-zinc-200 rounded-2xl p-3.5 flex justify-between items-center gap-3 text-xs">
+                    <div>
+                      <div className="font-black text-sm">{s.name} — ₹{s.price}</div>
+                      <div className="text-zinc-500">{s.restaurant.name} ({s.restaurant.area}) • {s.reason}</div>
+                    </div>
+                    <button onClick={() => { addToCart(s.id); setShowAI(false); }} className="px-4 py-2 rounded-xl bg-[#18181B] text-[#FACC15] font-black shrink-0">ADD</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Restaurant / Venue Detail Modal */}
       {selectedRest && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-5">
             <div className="flex justify-between items-start gap-3">
               <div>
-                <h2 className="text-2xl font-extrabold">{selectedRest.name}</h2>
-                <p className="text-xs text-slate-500">{selectedRest.area} • {selectedRest.prepTimeMins} mins • FSSAI {selectedRest.fssaiNumber || "Verified"}</p>
+                <h2 className="text-2xl font-black">{selectedRest.name}</h2>
+                <p className="text-xs text-zinc-500">{selectedRest.venueType} • {selectedRest.area} • {selectedRest.prepTimeMins} min</p>
               </div>
-              <div className="flex gap-2">
-                <button onClick={() => startGroupOrder(selectedRest.id)} className="px-3 py-1.5 rounded-xl bg-orange-50 text-[#FF5200] text-xs font-bold border border-orange-200">
-                  Group Order
-                </button>
-                <button onClick={() => setSelectedRest(null)} className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">✕</button>
-              </div>
+              <button onClick={() => setSelectedRest(null)} className="px-3 py-1.5 rounded-xl border text-xs font-bold">✕</button>
             </div>
-            <button onClick={() => setMenuVegOnly((v) => !v)} className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${menuVegOnly ? "bg-emerald-600 text-white border-emerald-600" : "border-slate-300"}`}>
-              ● Veg Only
-            </button>
-            {(selectedRest.menuCategories || []).map((cat: any) => (
-              <div key={cat.id} className="space-y-3">
-                <h3 className="font-extrabold text-base border-b pb-1">{cat.name}</h3>
-                {(cat.items || []).filter((i: any) => !menuVegOnly || i.isVeg).map((item: any) => {
-                  const hasOpts = (item.variants?.length || 0) > 0 || (item.addons?.length || 0) > 0;
-                  return (
-                    <div key={item.id} className="flex justify-between items-center gap-4 pb-3 border-b border-slate-100">
-                      <div className="space-y-0.5">
-                        <div className="text-[10px] font-bold">{item.isVeg ? "🟢 VEG" : "🔴 NON-VEG"} {item.isBestseller ? "• ★ Bestseller" : ""}</div>
-                        <div className="font-extrabold text-sm">{item.name}</div>
-                        <div className="font-bold text-sm">₹{item.discountPrice || item.price}</div>
-                        <p className="text-xs text-slate-500">{item.description}</p>
-                      </div>
-                      <button
-                        disabled={!item.isAvailable}
-                        onClick={() => openCustomizeOrAdd(item)}
-                        className="px-6 py-2 rounded-xl border border-slate-200 shadow-sm text-emerald-700 font-extrabold text-xs hover:bg-emerald-50 disabled:opacity-40 shrink-0"
-                      >
-                        {item.isAvailable ? (hasOpts ? "ADD +" : "ADD") : "OUT"}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-            {(selectedRest.reviews || []).length > 0 && (
-              <div className="space-y-2 pt-2">
-                <h3 className="font-extrabold text-sm">Reviews ({selectedRest.reviews.length})</h3>
-                {selectedRest.reviews.map((rv: any) => (
-                  <div key={rv.id} className="bg-slate-50 rounded-xl p-3 text-xs">
-                    <div className="font-bold">{rv.user?.name} • ★ {rv.restaurantRating}/5</div>
-                    <p className="text-slate-600">{rv.comment}</p>
-                    {rv.partnerReply && <p className="text-[#FF5200] mt-1"><strong>Partner:</strong> {rv.partnerReply}</p>}
+            {(selectedRest.mealPlans || []).length > 0 && (
+              <div className="grid sm:grid-cols-2 gap-3">
+                {selectedRest.mealPlans.map((p: any) => (
+                  <div key={p.id} className="bg-zinc-100 border border-zinc-300 rounded-2xl p-4 space-y-2">
+                    <div className="text-[10px] font-black">{p.duration} • {p.mealSlot}</div>
+                    <div className="font-black text-sm">{p.name}</div>
+                    <div className="text-lg font-black">₹{p.price} <span className="text-xs font-medium text-zinc-500">({p.totalMeals} meals)</span></div>
+                    <button onClick={() => subscribePlan(p)} className="w-full py-2 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black">Subscribe</button>
                   </div>
                 ))}
               </div>
             )}
+            <button onClick={() => setMenuVegOnly((v) => !v)} className={`px-3 py-1 rounded-full text-xs font-bold border ${menuVegOnly ? "bg-emerald-600 text-white" : ""}`}>● Veg Only</button>
+            {(selectedRest.menuCategories || []).map((cat: any) => (
+              <div key={cat.id} className="space-y-2.5">
+                <h3 className="font-black text-base border-b pb-1">{cat.name}</h3>
+                {(cat.items || []).filter((i: any) => !menuVegOnly || i.isVeg).map((item: any) => (
+                  <div key={item.id} className="flex justify-between items-center gap-3 pb-3 border-b border-zinc-100">
+                    <div>
+                      <div className="font-extrabold text-sm">{item.name}</div>
+                      <div className="font-bold text-sm">₹{item.discountPrice || item.price}</div>
+                      <p className="text-xs text-zinc-500">{item.description}</p>
+                    </div>
+                    <button onClick={() => ((item.variants?.length || item.addons?.length) ? (setCustomItem(item), setSelVariant(item.variants?.[0]?.id || ""), setSelAddons([])) : addToCart(item.id))} className="px-5 py-2 rounded-xl bg-[#FACC15] text-[#18181B] font-black text-xs shrink-0">ADD</button>
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -893,39 +996,18 @@ export default function App() {
       {customItem && (
         <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4">
-            <div className="flex justify-between">
-              <h3 className="font-extrabold text-lg">{customItem.name}</h3>
-              <button onClick={() => setCustomItem(null)} className="text-xs font-bold">✕</button>
-            </div>
-            {(customItem.variants || []).length > 0 && (
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold">Choose Variant</div>
-                {customItem.variants.map((v: any) => (
-                  <label key={v.id} className="flex justify-between text-xs border rounded-xl px-3 py-2.5 cursor-pointer">
-                    <span><input type="radio" checked={selVariant === v.id} onChange={() => setSelVariant(v.id)} className="mr-2" />{v.name}</span>
-                    <span>+₹{v.priceDelta}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            {(customItem.addons || []).length > 0 && (
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold">Add-ons</div>
-                {customItem.addons.map((a: any) => (
-                  <label key={a.id} className="flex justify-between text-xs border rounded-xl px-3 py-2.5 cursor-pointer">
-                    <span>
-                      <input type="checkbox" checked={selAddons.includes(a.id)} onChange={(e) => setSelAddons((p) => (e.target.checked ? [...p, a.id] : p.filter((x) => x !== a.id)))} className="mr-2" />
-                      {a.name}
-                    </span>
-                    <span>+₹{a.price}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            <input value={itemNote} onChange={(e) => setItemNote(e.target.value)} placeholder="Cooking note (optional)" className="w-full border rounded-xl px-3 py-2 text-xs" />
-            <button onClick={() => addToCart(customItem.id, { variantId: selVariant, addonIds: selAddons, notes: itemNote })} className="w-full py-3 rounded-xl bg-[#FF5200] text-white font-bold text-sm">
-              Add Item to Cart
-            </button>
+            <div className="flex justify-between"><h3 className="font-black">{customItem.name}</h3><button onClick={() => setCustomItem(null)}>✕</button></div>
+            {(customItem.variants || []).map((v: any) => (
+              <label key={v.id} className="flex justify-between text-xs border rounded-xl px-3 py-2">
+                <span><input type="radio" checked={selVariant === v.id} onChange={() => setSelVariant(v.id)} className="mr-2" />{v.name}</span><span>+₹{v.priceDelta}</span>
+              </label>
+            ))}
+            {(customItem.addons || []).map((a: any) => (
+              <label key={a.id} className="flex justify-between text-xs border rounded-xl px-3 py-2">
+                <span><input type="checkbox" checked={selAddons.includes(a.id)} onChange={(e) => setSelAddons((p) => (e.target.checked ? [...p, a.id] : p.filter((x) => x !== a.id)))} className="mr-2" />{a.name}</span><span>+₹{a.price}</span>
+              </label>
+            ))}
+            <button onClick={() => addToCart(customItem.id, { variantId: selVariant, addonIds: selAddons, notes: itemNote })} className="w-full py-3 rounded-xl bg-[#FACC15] text-[#18181B] font-black text-sm">Add to Cart</button>
           </div>
         </div>
       )}
@@ -934,34 +1016,28 @@ export default function App() {
       {showAuth && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-extrabold">Sign in to DINE FAST</h2>
-              <button onClick={() => setShowAuth(false)} className="text-xs font-bold">✕</button>
-            </div>
+            <div className="flex justify-between"><h2 className="font-black text-lg">Sign in — DINE FAST</h2><button onClick={() => setShowAuth(false)}>✕</button></div>
             <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-              <button onClick={() => setAuthMode("OTP")} className={`py-2 rounded-xl border ${authMode === "OTP" ? "bg-[#FF5200] text-white border-[#FF5200]" : ""}`}>Mobile OTP</button>
-              <button onClick={() => setAuthMode("PASSWORD")} className={`py-2 rounded-xl border ${authMode === "PASSWORD" ? "bg-[#FF5200] text-white border-[#FF5200]" : ""}`}>Email Login</button>
+              <button onClick={() => setAuthMode("OTP")} className={`py-2 rounded-xl border ${authMode === "OTP" ? "bg-[#FACC15] text-[#18181B]" : ""}`}>Mobile OTP</button>
+              <button onClick={() => setAuthMode("PASSWORD")} className={`py-2 rounded-xl border ${authMode === "PASSWORD" ? "bg-[#FACC15] text-[#18181B]" : ""}`}>Email Login</button>
             </div>
-            {authErr && <div className="bg-rose-50 text-rose-700 text-xs rounded-xl p-2.5">{authErr}</div>}
+            {authErr && <div className="bg-rose-50 text-rose-700 text-xs rounded-xl p-2">{authErr}</div>}
             {authMode === "OTP" ? (
               <form onSubmit={handleVerifyOtp} className="space-y-3">
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+919999000004" className="w-full border rounded-xl px-3 py-2.5 text-sm" />
-                {!otpSent ? (
-                  <button type="button" onClick={handleSendOtp} className="w-full py-2.5 rounded-xl bg-[#FF5200] text-white font-bold text-sm">Send OTP</button>
-                ) : (
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm" />
+                {!otpSent ? <button type="button" onClick={handleSendOtp} className="w-full py-2.5 rounded-xl bg-[#FACC15] font-black text-sm">Send OTP</button> : (
                   <>
-                    {sandboxOtp && <div className="text-xs font-bold text-orange-700 bg-orange-50 rounded-xl p-2">Dev Sandbox OTP: {sandboxOtp}</div>}
-                    <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="4-digit OTP" className="w-full border rounded-xl px-3 py-2.5 text-sm" />
-                    <button className="w-full py-2.5 rounded-xl bg-[#FF5200] text-white font-bold text-sm">Verify &amp; Continue</button>
+                    {sandboxOtp && <div className="text-xs font-bold bg-yellow-100 rounded-xl p-2">Dev OTP: {sandboxOtp}</div>}
+                    <input value={otp} onChange={(e) => setOtp(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm" />
+                    <button className="w-full py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] font-black text-sm">Verify &amp; Login</button>
                   </>
                 )}
               </form>
             ) : (
               <form onSubmit={handlePasswordLogin} className="space-y-3">
-                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required className="w-full border rounded-xl px-3 py-2.5 text-sm" />
-                <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required className="w-full border rounded-xl px-3 py-2.5 text-sm" />
-                <button className="w-full py-2.5 rounded-xl bg-[#FF5200] text-white font-bold text-sm">Sign In</button>
-                <p className="text-[11px] text-center text-slate-400">Seeded: customer@dinefast.in / Customer@123</p>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className="w-full border rounded-xl px-3 py-2 text-sm" />
+                <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" className="w-full border rounded-xl px-3 py-2 text-sm" />
+                <button className="w-full py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] font-black text-sm">Sign In</button>
               </form>
             )}
           </div>
@@ -972,146 +1048,84 @@ export default function App() {
       {showCart && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-extrabold">Your Cart</h2>
-              <button onClick={() => setShowCart(false)} className="text-xs font-bold border px-2.5 py-1 rounded-lg">✕</button>
-            </div>
-            {!cart || (cart.items || []).length === 0 ? (
-              <p className="text-sm text-slate-500 py-8 text-center">Your cart is empty.</p>
-            ) : (
+            <div className="flex justify-between"><h2 className="text-lg font-black">Cart &amp; Checkout</h2><button onClick={() => setShowCart(false)}>✕</button></div>
+            {!cart || (cart.items || []).length === 0 ? <p className="text-sm text-zinc-500 py-8 text-center">Cart is empty.</p> : (
               <>
-                <div className="text-xs text-slate-500">From <strong className="text-[#02060C]">{cart.restaurant?.name}</strong></div>
-                <div className="space-y-2">
-                  {cart.items.map((ci: any) => (
-                    <div key={ci.id} className="flex justify-between items-center text-xs border-b pb-2">
-                      <div>
-                        <div className="font-bold">{ci.menuItem?.name}</div>
-                        {ci.variantName && <div className="text-slate-500">{ci.variantName}</div>}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => updateCartQty(ci.id, ci.quantity - 1)} className="h-6 w-6 border rounded font-bold">-</button>
-                        <span className="font-bold">{ci.quantity}</span>
-                        <button onClick={() => updateCartQty(ci.id, ci.quantity + 1)} className="h-6 w-6 border rounded font-bold">+</button>
-                      </div>
+                {cart.items.map((ci: any) => (
+                  <div key={ci.id} className="flex justify-between text-xs border-b pb-2">
+                    <span className="font-bold">{ci.menuItem?.name}</span>
+                    <div className="flex gap-2 items-center">
+                      <button onClick={() => updateCartQty(ci.id, ci.quantity - 1)} className="h-6 w-6 border rounded">-</button>
+                      <span>{ci.quantity}</span>
+                      <button onClick={() => updateCartQty(ci.id, ci.quantity + 1)} className="h-6 w-6 border rounded">+</button>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
                 <div className="flex gap-2">
-                  <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon (DINE50 / FREEDEL)" className="flex-1 border rounded-xl px-3 py-2 text-xs uppercase font-bold" />
-                  <button onClick={() => applyCoupon()} className="px-4 py-2 rounded-xl bg-[#02060C] text-white text-xs font-bold">Apply</button>
+                  <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon (DINE50)" className="flex-1 border rounded-xl px-3 py-2 text-xs uppercase font-bold" />
+                  <button onClick={() => applyCoupon()} className="px-4 py-2 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black">Apply</button>
                 </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs"><span className="font-bold">Delivery Address</span><button onClick={() => setShowNewAddr((v) => !v)} className="text-[#FF5200] font-bold">+ Add New</button></div>
-                  {showNewAddr ? (
-                    <form onSubmit={saveNewAddress} className="space-y-2 bg-slate-50 p-3 rounded-xl">
-                      <input value={newAddrLine} onChange={(e) => setNewAddrLine(e.target.value)} required placeholder="Flat / Street" className="w-full border rounded-lg px-3 py-1.5 text-xs bg-white" />
-                      <select value={newAddrArea} onChange={(e) => setNewAddrArea(e.target.value)} className="w-full border rounded-lg px-3 py-1.5 text-xs bg-white">
-                        <option>Vijay Nagar</option><option>Palasia</option><option>Bhawarkua</option>
-                      </select>
-                      <button className="px-3 py-1.5 rounded-lg bg-[#FF5200] text-white text-xs font-bold">Save</button>
-                    </form>
-                  ) : (
-                    <select value={addrId} onChange={(e) => setAddrId(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-xs">
-                      <option value="">Select address...</option>
-                      {addresses.map((a) => <option key={a.id} value={a.id}>{a.label}: {a.addressLine} ({a.area})</option>)}
-                    </select>
-                  )}
-                </div>
-                <input value={cookNote} onChange={(e) => setCookNote(e.target.value)} placeholder="Cooking instructions (optional)" className="w-full border rounded-xl px-3 py-2 text-xs" />
-                <label className="block text-[11px] font-bold text-slate-600">
-                  Schedule Delivery (optional)
-                  <input type="datetime-local" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2 text-xs" />
-                </label>
+                <div className="flex justify-between text-xs"><span className="font-bold">Address</span><button onClick={() => setShowNewAddr((v) => !v)} className="font-bold underline">+ Add</button></div>
+                {showNewAddr ? (
+                  <form onSubmit={saveNewAddress} className="space-y-2 bg-zinc-50 p-3 rounded-xl">
+                    <input value={newAddrLine} onChange={(e) => setNewAddrLine(e.target.value)} required placeholder="House / Street" className="w-full border rounded-lg px-2 py-1.5 text-xs bg-white" />
+                    <select value={newAddrArea} onChange={(e) => setNewAddrArea(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-xs bg-white"><option>Vijay Nagar</option><option>Palasia</option><option>Bhawarkua</option></select>
+                    <button className="px-3 py-1 rounded bg-[#FACC15] text-xs font-black">Save</button>
+                  </form>
+                ) : (
+                  <select value={addrId} onChange={(e) => setAddrId(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-xs">
+                    <option value="">Select address...</option>
+                    {addresses.map((a) => <option key={a.id} value={a.id}>{a.label}: {a.addressLine}</option>)}
+                  </select>
+                )}
+                <input value={cookNote} onChange={(e) => setCookNote(e.target.value)} placeholder="Cooking note" className="w-full border rounded-xl px-3 py-2 text-xs" />
                 <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-                  <button onClick={() => setPayMethod("COD")} className={`py-2 rounded-xl border ${payMethod === "COD" ? "bg-[#02060C] text-white" : ""}`}>Cash on Delivery</button>
-                  <button onClick={() => setPayMethod("RAZORPAY")} className={`py-2 rounded-xl border ${payMethod === "RAZORPAY" ? "bg-[#02060C] text-white" : ""}`}>Razorpay (UPI/Card)</button>
+                  <button onClick={() => setPayMethod("COD")} className={`py-2 rounded-xl border ${payMethod === "COD" ? "bg-[#18181B] text-[#FACC15]" : ""}`}>COD</button>
+                  <button onClick={() => setPayMethod("RAZORPAY")} className={`py-2 rounded-xl border ${payMethod === "RAZORPAY" ? "bg-[#18181B] text-[#FACC15]" : ""}`}>Razorpay</button>
                 </div>
                 {pricing && (
-                  <div className="text-xs space-y-1 border-t pt-3">
-                    <div className="flex justify-between"><span>Item Total</span><span>₹{pricing.itemSubtotal}</span></div>
-                    {pricing.couponDiscount > 0 && <div className="flex justify-between text-emerald-700 font-bold"><span>Coupon Discount</span><span>-₹{pricing.couponDiscount}</span></div>}
-                    <div className="flex justify-between"><span>Delivery Fee</span><span>₹{pricing.deliveryFee}</span></div>
-                    <div className="flex justify-between"><span>Platform Fee</span><span>₹{pricing.platformFee}</span></div>
+                  <div className="text-xs space-y-1 border-t pt-2">
+                    <div className="flex justify-between"><span>Subtotal</span><span>₹{pricing.itemSubtotal}</span></div>
+                    <div className="flex justify-between"><span>Delivery + Platform</span><span>₹{pricing.deliveryFee + pricing.platformFee}</span></div>
                     <div className="flex justify-between"><span>GST</span><span>₹{pricing.taxAmount}</span></div>
-                    <div className="flex justify-between font-extrabold text-sm pt-2 border-t"><span>TO PAY</span><span>₹{pricing.totalAmount}</span></div>
+                    <div className="flex justify-between font-black text-sm border-t pt-1"><span>TOTAL</span><span>₹{pricing.totalAmount}</span></div>
                   </div>
                 )}
-                {checkoutErr && <div className="bg-rose-50 text-rose-700 text-xs rounded-xl p-2.5">{checkoutErr}</div>}
-                <button onClick={placeOrder} className="w-full py-3 rounded-xl bg-[#FF5200] text-white font-extrabold text-sm">
-                  Place Order • ₹{pricing?.totalAmount ?? 0}
-                </button>
+                {checkoutErr && <div className="text-xs text-rose-700 bg-rose-50 rounded-xl p-2">{checkoutErr}</div>}
+                <button onClick={placeOrder} className="w-full py-3 rounded-xl bg-[#FACC15] text-[#18181B] font-black text-sm">Place Order • ₹{pricing?.totalAmount ?? 0}</button>
               </>
             )}
           </div>
         </div>
       )}
 
-      {/* Orders Drawer */}
-      {showOrders && (
+      {/* My Subscriptions Modal */}
+      {showMySubs && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-lg font-extrabold">Orders &amp; Live Tracking</h2>
-              <button onClick={() => setShowOrders(false)} className="text-xs font-bold border px-2.5 py-1 rounded-lg">✕</button>
-            </div>
-            {user && (
-              <div className="bg-orange-50 rounded-2xl p-3 text-xs flex justify-between font-bold">
-                <span>Referral Code: {user.referralCode}</span>
-                <span>Points: {user.rewardPoints}</span>
-              </div>
-            )}
-            {orders.length === 0 ? <p className="text-xs text-slate-500 text-center py-8">No orders yet.</p> : orders.map((o) => (
-              <div key={o.id} className="border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="font-extrabold text-sm">{o.restaurant?.name} <span className="text-slate-400">#{o.orderNumber}</span></span>
-                  <span className="px-2 py-0.5 rounded bg-orange-100 text-[#FF5200] font-bold">{o.status}</span>
-                </div>
-                <div className="text-slate-600">{(o.items || []).map((i: any) => `${i.quantity}× ${i.nameSnapshot}`).join(", ")}</div>
-                <div className="flex justify-between items-center">
-                  <span>₹{o.totalAmount} • OTP: <strong className="font-mono">{o.deliveryOtp}</strong></span>
-                  <div className="flex gap-1.5">
-                    <button onClick={() => reorder(o.id)} className="px-2.5 py-1 rounded-lg bg-[#02060C] text-white font-bold">Reorder</button>
-                    {o.status === "PLACED" && <button onClick={() => cancelOrder(o.id)} className="px-2.5 py-1 rounded-lg border border-rose-300 text-rose-700 font-bold">Cancel</button>}
-                    {o.status === "DELIVERED" && !o.review && <button onClick={() => setRatingOrderId(o.id)} className="px-2.5 py-1 rounded-lg bg-[#FF5200] text-white font-bold">Rate ★</button>}
-                  </div>
-                </div>
-                {ratingOrderId === o.id && (
-                  <div className="bg-orange-50 rounded-xl p-3 space-y-2">
-                    <div className="flex gap-3">
-                      <label>Food <select value={restStars} onChange={(e) => setRestStars(Number(e.target.value))} className="border rounded px-1">{[5,4,3,2,1].map(n => <option key={n} value={n}>{n}★</option>)}</select></label>
-                      <label>Rider <select value={riderStars} onChange={(e) => setRiderStars(Number(e.target.value))} className="border rounded px-1">{[5,4,3,2,1].map(n => <option key={n} value={n}>{n}★</option>)}</select></label>
-                    </div>
-                    <input value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder="Feedback..." className="w-full border rounded-lg px-2 py-1.5 bg-white" />
-                    <button onClick={() => submitReview(o.id)} className="px-3 py-1 rounded-lg bg-[#FF5200] text-white font-bold">Submit</button>
-                  </div>
-                )}
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex justify-between"><h2 className="text-lg font-black">My Meal Subscriptions</h2><button onClick={() => setShowMySubs(false)}>✕</button></div>
+            {mySubs.length === 0 ? <p className="text-xs text-zinc-500 text-center py-6">No subscriptions yet.</p> : mySubs.map((s) => (
+              <div key={s.id} className="border rounded-2xl p-4 space-y-1.5 text-xs">
+                <div className="flex justify-between font-black"><span>{s.mealPlan?.name}</span><span className="px-2 py-0.5 rounded bg-yellow-100">{s.status}</span></div>
+                <div>{s.restaurant?.name} • {s.duration} • {s.remainingMeals}/{s.totalMeals} meals left</div>
+                <button onClick={() => toggleSubPause(s.id)} className="px-3 py-1 rounded-lg bg-[#18181B] text-[#FACC15] font-bold">{s.status === "ACTIVE" ? "Pause Plan" : "Resume Plan"}</button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Support Drawer */}
-      {showSupport && (
+      {/* Orders Modal */}
+      {showOrders && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
-            <div className="flex justify-between">
-              <h2 className="text-lg font-extrabold">Help &amp; Support</h2>
-              <button onClick={() => setShowSupport(false)} className="text-xs font-bold">✕</button>
-            </div>
-            <form onSubmit={submitTicket} className="space-y-2 text-xs">
-              <input value={tktSubject} onChange={(e) => setTktSubject(e.target.value)} required placeholder="Subject" className="w-full border rounded-xl px-3 py-2" />
-              <textarea value={tktMsg} onChange={(e) => setTktMsg(e.target.value)} required rows={3} placeholder="Describe your issue..." className="w-full border rounded-xl px-3 py-2" />
-              <button className="w-full py-2.5 rounded-xl bg-[#FF5200] text-white font-bold">Submit Ticket</button>
-            </form>
-            <div className="space-y-2 text-xs">
-              {tickets.map((t) => (
-                <div key={t.id} className="border rounded-xl p-3">
-                  <div className="flex justify-between font-bold"><span>#{t.ticketNo} • {t.subject}</span><span>{t.status}</span></div>
-                  <div className="text-slate-600 mt-1">{t.messages?.[t.messages.length - 1]?.body}</div>
-                </div>
-              ))}
-            </div>
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex justify-between"><h2 className="text-lg font-black">My Orders</h2><button onClick={() => setShowOrders(false)}>✕</button></div>
+            {orders.length === 0 ? <p className="text-xs text-zinc-500 text-center py-6">No orders yet.</p> : orders.map((o) => (
+              <div key={o.id} className="border rounded-2xl p-4 text-xs space-y-1">
+                <div className="flex justify-between font-black"><span>{o.restaurant?.name} #{o.orderNumber}</span><span className="px-2 py-0.5 rounded bg-yellow-100">{o.status}</span></div>
+                <div>Total ₹{o.totalAmount} • Delivery OTP: <strong className="font-mono">{o.deliveryOtp}</strong></div>
+              </div>
+            ))}
           </div>
         </div>
       )}

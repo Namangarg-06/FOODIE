@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { ApprovalStatus, CouponType, TicketStatus } from "@prisma/client";
 import { prisma } from "../config/prisma";
+import { createRouteTransfer } from "../config/razorpay";
 import { AuthRequest, requireAuth, requireRoles } from "../middleware/auth";
 import { AppError } from "../middleware/error";
 import { emitOrderEvent } from "../utils/socket";
@@ -293,7 +294,197 @@ router.post("/tickets/:id/reply", async (req: AuthRequest, res, next) => {
 
 router.get("/settlements", async (_req, res, next) => {
   try {
-    res.json({ success: true, data: await prisma.settlement.findMany({ include: { restaurant: { select: { name: true } } }, orderBy: { createdAt: "desc" } }) });
+    res.json({
+      success: true,
+      data: await prisma.settlement.findMany({
+        include: {
+          restaurant: {
+            select: {
+              id: true,
+              name: true,
+              razorpayAccountId: true,
+              payoutBankLast4: true,
+              payoutIfsc: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/restaurants/:id/payout-account", async (req: AuthRequest, res, next) => {
+  try {
+    const body = z
+      .object({
+        razorpayAccountId: z.string().trim().optional(),
+        payoutBankLast4: z.string().trim().max(4).optional(),
+        payoutIfsc: z.string().trim().max(15).optional(),
+      })
+      .parse(req.body);
+    const updated = await prisma.restaurant.update({
+      where: { id: req.params.id },
+      data: {
+        razorpayAccountId: body.razorpayAccountId || null,
+        payoutBankLast4: body.payoutBankLast4 || null,
+        payoutIfsc: body.payoutIfsc ? body.payoutIfsc.toUpperCase() : null,
+      },
+    });
+    await prisma.auditLog.create({
+      data: {
+        actorId: req.user!.id,
+        action: "UPDATE_PAYOUT_ACCOUNT",
+        entity: "restaurant",
+        entityId: updated.id,
+      },
+    });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/settlements/generate", async (req: AuthRequest, res, next) => {
+  try {
+    const restaurants = await prisma.restaurant.findMany({
+      where: { approvalStatus: "APPROVED" },
+      select: { id: true, name: true },
+    });
+    const created: any[] = [];
+    const now = new Date();
+
+    for (const rest of restaurants) {
+      const lastBatch = await prisma.settlement.findFirst({
+        where: { restaurantId: rest.id },
+        orderBy: { periodEnd: "desc" },
+      });
+      const periodStart = lastBatch ? lastBatch.periodEnd : new Date("2020-01-01T00:00:00Z");
+      const orders = await prisma.order.findMany({
+        where: {
+          restaurantId: rest.id,
+          status: "DELIVERED",
+          updatedAt: { gt: periodStart, lte: now },
+        },
+      });
+      if (orders.length === 0) continue;
+
+      const grossSales = orders.reduce((s, o) => s + Number(o.itemSubtotal), 0);
+      const commission = orders.reduce((s, o) => s + Number(o.commissionAmount), 0);
+      const netPayable = orders.reduce((s, o) => s + Number(o.restaurantPayable), 0);
+      if (netPayable <= 0) continue;
+
+      const batch = await prisma.settlement.create({
+        data: {
+          restaurantId: rest.id,
+          periodStart,
+          periodEnd: now,
+          grossSales: Math.round(grossSales * 100) / 100,
+          commission: Math.round(commission * 100) / 100,
+          netPayable: Math.round(netPayable * 100) / 100,
+          status: "PENDING",
+          payoutMode: "MANUAL",
+        },
+        include: { restaurant: { select: { name: true, razorpayAccountId: true } } },
+      });
+      created.push(batch);
+    }
+
+    await prisma.auditLog.create({
+      data: {
+        actorId: req.user!.id,
+        action: "GENERATE_SETTLEMENTS",
+        entity: "settlement",
+        metaJson: { batchesCreated: created.length },
+      },
+    });
+    res.status(201).json({ success: true, data: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/settlements/:id/payout", async (req: AuthRequest, res, next) => {
+  try {
+    const body = z
+      .object({
+        mode: z.enum(["RAZORPAY_ROUTE", "MANUAL"]).default("RAZORPAY_ROUTE"),
+        referenceId: z.string().trim().optional(),
+      })
+      .parse(req.body);
+
+    const settlement = await prisma.settlement.findUnique({
+      where: { id: req.params.id },
+      include: { restaurant: true },
+    });
+    if (!settlement) throw new AppError("Settlement batch not found", 404);
+    if (settlement.status === "PAID") throw new AppError("Settlement is already marked PAID", 400);
+
+    if (body.mode === "MANUAL") {
+      if (!body.referenceId) {
+        throw new AppError("Provide bank UTR / reference ID to mark manual payout PAID", 400);
+      }
+      const paid = await prisma.settlement.update({
+        where: { id: settlement.id },
+        data: {
+          status: "PAID",
+          payoutMode: "MANUAL",
+          referenceId: body.referenceId,
+          settledAt: new Date(),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          actorId: req.user!.id,
+          action: "SETTLEMENT_MANUAL_PAID",
+          entity: "settlement",
+          entityId: paid.id,
+          metaJson: { referenceId: body.referenceId },
+        },
+      });
+      res.json({ success: true, data: paid, message: "Manual bank payout recorded as PAID." });
+      return;
+    }
+
+    if (!settlement.restaurant.razorpayAccountId) {
+      throw new AppError(
+        "Link a verified Razorpay Route account ID (acc_...) to this restaurant first, or record a manual bank UTR.",
+        400,
+      );
+    }
+
+    const transfer = await createRouteTransfer({
+      accountId: settlement.restaurant.razorpayAccountId,
+      amountPaise: Math.round(Number(settlement.netPayable) * 100),
+      settlementId: settlement.id,
+      notes: { restaurantName: settlement.restaurant.name },
+    });
+
+    if (transfer.mode === "MANUAL_SANDBOX") {
+      res.json({ success: true, data: settlement, sandbox: true, message: transfer.message });
+      return;
+    }
+
+    const updated = await prisma.settlement.update({
+      where: { id: settlement.id },
+      data: {
+        status: "PROCESSING",
+        payoutMode: "RAZORPAY_ROUTE",
+        razorpayTransferId: transfer.transferId,
+      },
+    });
+    await prisma.auditLog.create({
+      data: {
+        actorId: req.user!.id,
+        action: "SETTLEMENT_ROUTE_INITIATED",
+        entity: "settlement",
+        entityId: updated.id,
+        metaJson: { transferId: transfer.transferId },
+      },
+    });
+    res.json({ success: true, data: updated, message: transfer.message });
   } catch (err) {
     next(err);
   }
@@ -310,6 +501,80 @@ router.get("/fraud-flags", async (_req, res, next) => {
 router.get("/audit-logs", async (_req, res, next) => {
   try {
     res.json({ success: true, data: await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/reports", async (_req, res, next) => {
+  try {
+    const [orders, restaurants, subs] = await Promise.all([
+      prisma.order.findMany({ include: { restaurant: { select: { name: true, area: true, venueType: true } } } }),
+      prisma.restaurant.findMany({ select: { id: true, name: true, area: true, venueType: true, approvalStatus: true, avgRating: true } }),
+      prisma.mealSubscription.findMany({ select: { duration: true, pricePaid: true, status: true } }),
+    ]);
+
+    const delivered = orders.filter((o) => o.status === "DELIVERED");
+    const cancelled = orders.filter((o) => o.status === "CANCELLED" || o.status === "REJECTED" || o.status === "FAILED_DELIVERY");
+
+    const byVenueMap: Record<string, { count: number; revenue: number }> = {};
+    const byAreaMap: Record<string, { orders: number; gov: number }> = {};
+    const byRestMap: Record<string, { name: string; area: string; orders: number; sales: number; commission: number }> = {};
+
+    for (const r of restaurants) {
+      byVenueMap[r.venueType] = byVenueMap[r.venueType] || { count: 0, revenue: 0 };
+      byVenueMap[r.venueType].count += 1;
+    }
+
+    for (const o of delivered) {
+      const vt = o.restaurant.venueType;
+      byVenueMap[vt] = byVenueMap[vt] || { count: 0, revenue: 0 };
+      byVenueMap[vt].revenue += Number(o.commissionAmount) + Number(o.platformFee);
+
+      const ar = o.restaurant.area || "Indore";
+      byAreaMap[ar] = byAreaMap[ar] || { orders: 0, gov: 0 };
+      byAreaMap[ar].orders += 1;
+      byAreaMap[ar].gov += Number(o.totalAmount);
+
+      byRestMap[o.restaurantId] = byRestMap[o.restaurantId] || {
+        name: o.restaurant.name,
+        area: ar,
+        orders: 0,
+        sales: 0,
+        commission: 0,
+      };
+      byRestMap[o.restaurantId].orders += 1;
+      byRestMap[o.restaurantId].sales += Number(o.itemSubtotal);
+      byRestMap[o.restaurantId].commission += Number(o.commissionAmount);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        totals: {
+          allOrders: orders.length,
+          deliveredOrders: delivered.length,
+          cancelledOrders: cancelled.length,
+          gov: delivered.reduce((s, o) => s + Number(o.totalAmount), 0),
+          totalCommission: delivered.reduce((s, o) => s + Number(o.commissionAmount), 0),
+          totalPlatformFee: delivered.reduce((s, o) => s + Number(o.platformFee), 0),
+          totalGst: delivered.reduce((s, o) => s + Number(o.taxAmount), 0),
+          totalRiderPayout: delivered.reduce((s, o) => s + Number(o.riderEarning), 0),
+          totalRestPayable: delivered.reduce((s, o) => s + Number(o.restaurantPayable), 0),
+          avgOrderValue: delivered.length ? delivered.reduce((s, o) => s + Number(o.totalAmount), 0) / delivered.length : 0,
+        },
+        subscriptions: {
+          total: subs.length,
+          active: subs.filter((s) => s.status === "ACTIVE").length,
+          monthlyCount: subs.filter((s) => s.duration === "MONTHLY").length,
+          yearlyCount: subs.filter((s) => s.duration === "YEARLY").length,
+          totalSubscriptionValue: subs.reduce((s, x) => s + Number(x.pricePaid), 0),
+        },
+        byVenue: Object.entries(byVenueMap).map(([venueType, v]) => ({ venueType, ...v })),
+        byArea: Object.entries(byAreaMap).map(([area, v]) => ({ area, ...v })),
+        topRestaurants: Object.values(byRestMap).sort((a, b) => b.sales - a.sales).slice(0, 10),
+      },
+    });
   } catch (err) {
     next(err);
   }
