@@ -864,28 +864,28 @@ export default function App() {
           </div>
         ) : null}
 
-        {/* COMPACT EXPLORE BY CRAVING */}
+        {/* STICKY EXPLORE BY CRAVING (stays pinned on top while scrolling!) */}
         {categories.length > 0 && (
-          <section className="space-y-2.5 sm:space-y-5">
+          <section className="sticky top-0 z-20 -mx-3 sm:-mx-6 px-3 sm:px-6 py-2.5 sm:py-3.5 bg-zinc-100/95 backdrop-blur-md border-b border-zinc-200/90 shadow-sm space-y-2 sm:space-y-3 safe-pt">
             <div className="flex justify-between items-center">
-              <h2 className="text-sm sm:text-2xl font-black text-[#18181B]">Explore by craving</h2>
-              {selectedCuisine && <button onClick={() => setSelectedCuisine("")} className="text-[11px] sm:text-xs font-bold underline text-zinc-600">Clear</button>}
+              <h2 className="text-xs sm:text-xl font-black text-[#18181B]">Explore by craving</h2>
+              {selectedCuisine && <button onClick={() => setSelectedCuisine("")} className="text-[10px] sm:text-xs font-bold underline text-zinc-600">Clear</button>}
             </div>
-            <div className="flex gap-2.5 sm:gap-7 overflow-x-auto no-scrollbar pb-1 sm:pb-2">
+            <div className="flex gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar pb-0.5">
               {categories.map((c) => {
                 const active = selectedCuisine === c.name;
                 return (
-                  <button key={c.id} onClick={() => setSelectedCuisine(active ? "" : c.name)} className="flex flex-col items-center gap-1 sm:gap-2.5 shrink-0 w-16 sm:w-32 group">
+                  <button key={c.id} onClick={() => setSelectedCuisine(active ? "" : c.name)} className="flex flex-col items-center gap-1 shrink-0 w-14 sm:w-20 group">
                     <div
-                      className={`h-14 w-14 sm:h-28 sm:w-28 rounded-2xl sm:rounded-3xl flex items-center justify-center text-2xl sm:text-6xl border-2 transition shadow-sm ${
+                      className={`h-12 w-12 sm:h-16 sm:w-16 rounded-2xl flex items-center justify-center text-2xl sm:text-4xl border-2 transition shadow-sm ${
                         active
                           ? "bg-[#FACC15] border-[#18181B] shadow-md scale-105"
-                          : "bg-zinc-100 border-zinc-200 group-hover:bg-yellow-100 group-hover:border-[#FACC15]"
+                          : "bg-white border-zinc-200 group-hover:bg-yellow-100 group-hover:border-[#FACC15]"
                       }`}
                     >
                       {c.emoji}
                     </div>
-                    <span className={`text-[10px] sm:text-sm font-extrabold truncate w-full text-center ${active ? "text-[#18181B]" : "text-zinc-700"}`}>
+                    <span className={`text-[9px] sm:text-xs font-extrabold truncate w-full text-center ${active ? "text-[#18181B]" : "text-zinc-700"}`}>
                       {c.name}
                     </span>
                   </button>
@@ -1110,16 +1110,6 @@ export default function App() {
           </div>
         </div>
       </footer>
-
-      {/* ONLY SINGLE FLOATING AI + VOICE ASSISTANT BUTTON (Bottom Right, above mobile nav) */}
-      <button
-        onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }}
-        className="fixed safe-bottom-ai right-4 sm:right-6 z-40 h-14 px-5 rounded-full bg-[#18181B] text-[#FACC15] font-black text-xs shadow-2xl border-2 border-[#FACC15] hover:scale-105 transition flex items-center gap-2"
-        aria-label="Open AI Food Assistant with Voice"
-      >
-        <span className="text-base">🎤</span>
-        <span>AI Assistant</span>
-      </button>
 
       {/* iOS / Android Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-zinc-200 px-2 pt-2 safe-pb grid grid-cols-5 text-[10px] font-bold text-zinc-600">
