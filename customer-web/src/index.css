@@ -8,11 +8,36 @@ body {
   background-color: #ffffff;
   color: #18181b;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+/* Prevent iOS Safari awkward auto-zoom when tapping inputs */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
 .safe-pb {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-bottom-ai {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .safe-bottom-ai {
+    bottom: 1.5rem;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -91,6 +116,19 @@ body {
   0% { width: 0%; }
   100% { width: 100%; }
 }
+
+@keyframes dfKenBurnsA {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.12) translate3d(-2%, -1.5%, 0); }
+}
+
+@keyframes dfKenBurnsB {
+  0% { transform: scale(1.1) translate3d(-1.5%, 1%, 0); }
+  100% { transform: scale(1) translate3d(1.5%, -1%, 0); }
+}
+
+.df-kenburns-a { animation: dfKenBurnsA 6s ease-out forwards; }
+.df-kenburns-b { animation: dfKenBurnsB 6s ease-out forwards; }
 
 .df-ember { animation: dfEmberRise var(--dur, 3.2s) ease-out var(--delay, 0s) infinite; }
 .df-spot-sweep { animation: dfSpotSweep 2.6s ease-in-out infinite; }

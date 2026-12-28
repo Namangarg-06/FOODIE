@@ -7,6 +7,15 @@ import { initSocket } from "./utils/socket";
 const server = http.createServer(app);
 initSocket(server);
 
+server.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code === "EADDRINUSE") {
+    console.log(`[INFO] Port ${env.PORT} is already in use — DINE FAST API may already be running.`);
+    process.exit(0);
+  }
+  console.error("[DINE FAST SERVER ERROR]", err);
+  process.exit(1);
+});
+
 server.listen(env.PORT, "0.0.0.0", () => {
   console.log(`==================================================`);
   console.log(`  DINE FAST API — Food at Your Doorstep.`);

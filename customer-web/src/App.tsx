@@ -20,6 +20,7 @@ export default function App() {
   const [token, setToken] = useState<string | null>(getAccessToken());
   const [user, setUser] = useState<any>(null);
   const [healthState, setHealthState] = useState<"CHECKING" | "OK" | "DB_OFF" | "API_OFF">("CHECKING");
+  const [homeError, setHomeError] = useState("");
   const diningRef = useRef<HTMLElement>(null);
   const tiffinRef = useRef<HTMLElement>(null);
   const dineoutRef = useRef<HTMLElement>(null);
@@ -104,6 +105,7 @@ export default function App() {
 
   const loadHome = async () => {
     setLoadingHome(true);
+    setHomeError("");
     try {
       const h = await fetch(`${API_URL}/health`);
       if (!h.ok) {
@@ -112,13 +114,20 @@ export default function App() {
         return;
       }
       setHealthState("OK");
+    } catch {
+      setHealthState("API_OFF");
+      setLoadingHome(false);
+      return;
+    }
+
+    try {
       const data = await apiRequest(`/catalog/home?area=${encodeURIComponent(area)}`);
       setCategories(data.categories || []);
       setCities(data.cities || []);
       setCoupons(data.coupons || []);
       setRestaurants(data.restaurants || []);
-    } catch {
-      setHealthState("API_OFF");
+    } catch (err: any) {
+      setHomeError(err?.message || "Failed to load catalog from backend.");
     } finally {
       setLoadingHome(false);
     }
@@ -569,7 +578,7 @@ export default function App() {
   const cartCount = (cart?.items || []).reduce((s: number, ci: any) => s + ci.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-zinc-200/75 text-[#18181B] flex flex-col pb-24 md:pb-0">
+    <div className="min-h-[100dvh] bg-zinc-200/75 text-[#18181B] flex flex-col pb-24 md:pb-0">
       <SplashScreen />
       {toast && (
         <div className="fixed bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 z-[95] bg-[#18181B] text-[#FACC15] px-5 py-3 rounded-2xl text-xs font-extrabold shadow-2xl border border-[#FACC15]/40 max-w-[90vw] text-center">
@@ -593,7 +602,7 @@ export default function App() {
           className="hidden xl:block pointer-events-none select-none absolute right-0 bottom-0 h-[310px] w-auto object-contain opacity-95 drop-shadow-2xl rounded-tl-[3.5rem]"
         />
 
-        <header className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+        <header className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 safe-pt min-h-[64px] sm:min-h-[80px] flex items-center justify-between gap-3">
           <div className="cursor-pointer" onClick={() => { setSelectedCuisine(""); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
             <DineFastLogo size={40} subtitle="Food at Your Doorstep" />
           </div>
@@ -720,18 +729,20 @@ export default function App() {
 
       {/* MAIN CONTENT (Alternating White & Soft Grey Sections) */}
       <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-9 space-y-12 flex-1">
-        {healthState !== "CHECKING" && healthState !== "OK" && (
+        {(healthState !== "CHECKING" && healthState !== "OK") || homeError ? (
           <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
             <span>
               {healthState === "DB_OFF"
                 ? "Database waking up or offline — wait a moment or run SETUP_DATABASE.bat."
-                : "Backend API (port 5000) is starting or offline — run START_DINEFAST.bat."}
+                : healthState === "API_OFF"
+                  ? "Backend API (port 5000) is starting or offline — run START_DINEFAST.bat."
+                  : `Backend connected, lekin catalog error aaya: ${homeError}`}
             </span>
             <button onClick={loadHome} className="px-3 py-1.5 rounded-xl bg-[#18181B] text-[#FACC15] text-[11px] font-black">
               Retry Now ↻
             </button>
           </div>
-        )}
+        ) : null}
 
         {/* BIGGER EXPLORE BY CRAVING */}
         {categories.length > 0 && (
@@ -983,7 +994,7 @@ export default function App() {
       {/* ONLY SINGLE FLOATING AI + VOICE ASSISTANT BUTTON (Bottom Right, above mobile nav) */}
       <button
         onClick={() => { setShowAI(true); if (!aiResult) runAiAssistant(); }}
-        className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 h-14 px-5 rounded-full bg-[#18181B] text-[#FACC15] font-black text-xs shadow-2xl border-2 border-[#FACC15] hover:scale-105 transition flex items-center gap-2"
+        className="fixed safe-bottom-ai right-4 sm:right-6 z-40 h-14 px-5 rounded-full bg-[#18181B] text-[#FACC15] font-black text-xs shadow-2xl border-2 border-[#FACC15] hover:scale-105 transition flex items-center gap-2"
         aria-label="Open AI Food Assistant with Voice"
       >
         <span className="text-base">🎤</span>

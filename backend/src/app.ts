@@ -24,7 +24,17 @@ import subscriptionRoutes from "./routes/subscription.routes";
 
 export const app = express();
 
-app.use(helmet());
+const apiHelmet = helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+});
+const docsHelmet = helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+});
+app.use((req, res, next) =>
+  req.path.startsWith("/api-docs") ? docsHelmet(req, res, next) : apiHelmet(req, res, next),
+);
 app.use(
   cors({
     origin: env.CORS_ORIGINS,
@@ -39,6 +49,7 @@ app.use(
     max: 150,
     standardHeaders: true,
     legacyHeaders: false,
+    skip: (req) => req.path.startsWith("/api-docs"),
   }),
 );
 
@@ -52,7 +63,17 @@ app.use(
   }),
 );
 
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.get("/api-docs.json", (_req, res) => {
+  res.json(swaggerSpec);
+});
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    explorer: true,
+    customSiteTitle: "DINE FAST API Docs",
+  }),
+);
 
 app.get("/api/v1/health", async (_req, res) => {
   try {

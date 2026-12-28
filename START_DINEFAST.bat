@@ -12,7 +12,7 @@ set TMP=D:\DineFastCache\tmp
 set NPM_CONFIG_CACHE=D:\DineFastCache\npm
 
 echo ============================================================
-echo   DINE FAST - Food at Your Doorstep (Indore, INR)
+echo   DINE FAST - Food at Your Doorstep (India, INR)
 echo ============================================================
 echo.
 
@@ -72,13 +72,25 @@ node "node_modules\prisma\build\index.js" generate
 cd /d "%~dp0"
 
 :START_SERVERS
+if not exist "backend\node_modules\tsx\dist\cli.mjs" goto MISSING_TSX
+start "DINE FAST API (5000)" /D "%~dp0backend" cmd /k node "node_modules\tsx\dist\cli.mjs" src/index.ts
+goto START_WEB_APPS
+
+:MISSING_TSX
+echo [ERROR] backend\node_modules\tsx is missing! Running npm install in backend...
+cd /d "%~dp0backend"
+call npm install --ignore-scripts --no-audit --no-fund
+cd /d "%~dp0"
 if exist "backend\node_modules\tsx\dist\cli.mjs" start "DINE FAST API (5000)" /D "%~dp0backend" cmd /k node "node_modules\tsx\dist\cli.mjs" src/index.ts
+
+:START_WEB_APPS
 if exist "customer-web\node_modules\vite\bin\vite.js" start "DINE FAST Customer (5175)" /D "%~dp0customer-web" node "node_modules\vite\bin\vite.js" --port 5175
 if exist "restaurant-web\node_modules\vite\bin\vite.js" start "DINE FAST Restaurant (5173)" /D "%~dp0restaurant-web" node "node_modules\vite\bin\vite.js" --port 5173
 if exist "admin-web\node_modules\vite\bin\vite.js" start "DINE FAST Admin (5174)" /D "%~dp0admin-web" node "node_modules\vite\bin\vite.js" --port 5174
 
 :OPEN_URLS
-ping -n 5 127.0.0.1 >nul
+echo Waiting 8s for Backend API to start on port 5000...
+ping -n 9 127.0.0.1 >nul
 start "" "http://localhost:5175"
 start "" "http://localhost:5173"
 start "" "http://localhost:5174"
