@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { UserRole } from "@prisma/client";
 import { prisma } from "../config/prisma";
-import { env } from "../config/env";
+import { sendOtpSms } from "../config/sms";
 import { AppError } from "../middleware/error";
 import { AuthRequest, requireAuth } from "../middleware/auth";
 import { hashToken, issueTokenPair, verifyRefreshToken } from "../utils/jwt";
@@ -25,13 +25,12 @@ router.post("/otp/send", async (req, res, next) => {
       data: { phone: body.phone, codeHash: hashOtp(code), purpose: body.purpose, expiresAt },
     });
 
-    if (env.OTP_SANDBOX_MODE) {
-      console.log(`[OTP SANDBOX] Phone=${body.phone} OTP=${code}`);
-    }
+    const sms = await sendOtpSms(body.phone, code);
     res.json({
       success: true,
-      message: "OTP sent successfully",
-      ...(env.OTP_SANDBOX_MODE ? { sandboxOtp: code } : {}),
+      message: sms.mode === "SMS" ? "OTP sent via SMS to your phone" : "OTP generated in sandbox mode",
+      smsMode: sms.mode,
+      ...(sms.mode === "SANDBOX" ? { sandboxOtp: code } : {}),
     });
   } catch (err) {
     next(err);
