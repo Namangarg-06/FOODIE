@@ -35,6 +35,7 @@ export default function App() {
   const [subsSubFilter, setSubsSubFilter] = useState<"ALL" | "TIFFIN" | "MESS" | "CLOUD_KITCHEN">("ALL");
   const [subsViewMode, setSubsViewMode] = useState<"BOTH" | "DAILY" | "PLANS">("BOTH");
   const [planDurationFilter, setPlanDurationFilter] = useState<"ALL" | "MONTHLY" | "YEARLY">("ALL");
+  const [highlightTab, setHighlightTab] = useState<"TOP_RATED" | "FAST_15">("TOP_RATED");
   const [dietFilter, setDietFilter] = useState<"ALL" | "VEG" | "NON_VEG">("ALL");
   const [categories, setCategories] = useState<any[]>([]);
   const [cities, setCities] = useState<any[]>([]);
@@ -282,6 +283,19 @@ export default function App() {
       ),
     [restaurants, subsSubFilter, dietFilter, selectedCuisine, query],
   );
+
+  const highlightPool = useMemo(() => restaurants.filter(matchesSearch), [restaurants, dietFilter, selectedCuisine, query]);
+  const strictFast15 = useMemo(
+    () => highlightPool.filter((r) => Number(r.prepTimeMins || 99) <= 15).sort((a, b) => Number(a.prepTimeMins) - Number(b.prepTimeMins)),
+    [highlightPool],
+  );
+  const highlightedVenues = useMemo(() => {
+    if (highlightTab === "TOP_RATED") {
+      return [...highlightPool].sort((a, b) => Number(b.avgRating || 0) - Number(a.avgRating || 0)).slice(0, 10);
+    }
+    if (strictFast15.length > 0) return strictFast15.slice(0, 10);
+    return [...highlightPool].sort((a, b) => Number(a.prepTimeMins || 99) - Number(b.prepTimeMins || 99)).slice(0, 10);
+  }, [highlightTab, highlightPool, strictFast15]);
 
   const stopAiVoice = () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -863,6 +877,42 @@ export default function App() {
             </button>
           </div>
         ) : null}
+
+        {/* TOP RATED & FOOD IN 15 MINS (Swappable 2-Tab Segmented Switch) */}
+        {highlightPool.length > 0 && (
+          <section className="space-y-2.5 sm:space-y-4">
+            <div className="bg-white border border-zinc-200 rounded-full p-1 grid grid-cols-2 max-w-md mx-auto shadow-sm">
+              <button
+                onClick={() => setHighlightTab("TOP_RATED")}
+                className={`py-2 rounded-full text-[11px] sm:text-xs font-black tracking-wide transition ${
+                  highlightTab === "TOP_RATED"
+                    ? "bg-[#18181B] text-[#FACC15] shadow-sm"
+                    : "text-zinc-600 hover:text-[#18181B]"
+                }`}
+              >
+                ★ TOP RATED
+              </button>
+              <button
+                onClick={() => setHighlightTab("FAST_15")}
+                className={`py-2 rounded-full text-[11px] sm:text-xs font-black tracking-wide transition ${
+                  highlightTab === "FAST_15"
+                    ? "bg-[#FACC15] text-[#18181B] shadow-sm"
+                    : "text-zinc-600 hover:text-[#18181B]"
+                }`}
+              >
+                ⚡ FOOD IN 15 MINS
+              </button>
+            </div>
+            {highlightTab === "FAST_15" && strictFast15.length === 0 && (
+              <p className="text-center text-[10px] sm:text-xs text-zinc-500 font-semibold">
+                Showing fastest available kitchens nearby right now
+              </p>
+            )}
+            <div className="flex overflow-x-auto no-scrollbar gap-2.5 pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-5 sm:overflow-visible">
+              {highlightedVenues.map(renderCard)}
+            </div>
+          </section>
+        )}
 
         {/* STICKY EXPLORE BY CRAVING (stays pinned on top while scrolling!) */}
         {categories.length > 0 && (
