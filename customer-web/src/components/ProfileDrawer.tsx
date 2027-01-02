@@ -234,7 +234,6 @@ export function ProfileDrawer({
             {/* Food Delivery Section */}
             <SectionCard title="Food delivery">
               <Row icon="🛍️" label="Your orders" badge={orders.length} onClick={() => { onClose(); onOpenOrders(); }} />
-              <Row icon="🔁" label="Reorder past meals" onClick={() => setSubView("REORDER")} />
               <Row icon="📒" label="Address book" badge={addressesCount} onClick={() => { onClose(); onOpenAddresses(); }} />
               <Row icon="🔖" label="Your collections & favourites" badge={favCount} onClick={() => onNotify(`${favCount} favourite kitchens saved!`)} />
               <Row icon="💳" label={`Payment methods (${payMethod})`} onClick={() => setSubView("PAYMENTS")} />
@@ -259,6 +258,65 @@ export function ProfileDrawer({
               <Row icon="♿" label="Accessibility" onClick={() => setLargeText((v) => { onNotify(!v ? "Large text comfort enabled" : "Default text size restored"); return !v; })} />
               <Row icon="⚙️" label="Settings" onClick={() => setSubView("SETTINGS")} />
               <Row icon="⏻" label="Log out" danger onClick={() => { onClose(); onLogout(); }} />
+            </SectionCard>
+
+            {/* Separate Reorder Past Meals Card at the very bottom of Profile */}
+            <SectionCard title="Reorder past meals">
+              <Row icon="🔁" label="View all past meals & reorder" badge={orders.length} onClick={() => setSubView("REORDER")} />
+              {orders.length === 0 ? (
+                <div className="px-4 py-4 text-xs text-zinc-500 text-center">
+                  No past orders yet — your meals will appear here for 1-tap reorder!
+                </div>
+              ) : (
+                <div className="px-4 py-3 flex gap-2.5 overflow-x-auto no-scrollbar">
+                  {orders.slice(0, 6).map((o) => {
+                    const itemsSummary = (o.items || [])
+                      .map((it: any) => `${it.quantity}× ${it.nameSnapshot || it.itemName || "Item"}`)
+                      .join(", ");
+                    const lower = `${itemsSummary} ${o.restaurant?.name || ""}`.toLowerCase();
+                    const dishEmoji = lower.includes("pizza")
+                      ? "🍕"
+                      : lower.includes("biryani")
+                        ? "🍚"
+                        : lower.includes("burger")
+                          ? "🍔"
+                          : lower.includes("coffee")
+                            ? "☕"
+                            : lower.includes("thali") || lower.includes("tiffin")
+                              ? "🍱"
+                              : lower.includes("cake")
+                                ? "🍰"
+                                : "🍛";
+                    return (
+                      <div
+                        key={o.id}
+                        className="w-40 shrink-0 rounded-2xl border border-zinc-200 bg-zinc-50 overflow-hidden flex flex-col justify-between"
+                      >
+                        <div className="h-20 bg-gradient-to-br from-yellow-100 via-zinc-100 to-amber-100 relative flex items-center justify-center overflow-hidden">
+                          {o.restaurant?.imageUrl ? (
+                            <img src={o.restaurant.imageUrl} alt={o.restaurant?.name} className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="text-3xl">{dishEmoji}</span>
+                          )}
+                          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-white/95 text-[#18181B] text-[9px] font-black shadow">
+                            ₹{o.totalAmount}
+                          </span>
+                        </div>
+                        <div className="p-2 space-y-1.5">
+                          <div className="text-[11px] font-black text-[#18181B] truncate">{o.restaurant?.name}</div>
+                          <div className="text-[9px] text-zinc-500 line-clamp-1">{itemsSummary || `#${o.orderNumber}`}</div>
+                          <button
+                            onClick={() => { onClose(); onReorder(o.id); }}
+                            className="w-full py-1 rounded-lg bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-[10px] font-black"
+                          >
+                            🔁 Reorder
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </SectionCard>
 
             <div className="pt-2 pb-4 text-center space-y-0.5">
@@ -352,20 +410,57 @@ export function ProfileDrawer({
                 No past orders yet — order something delicious first!
               </div>
             ) : (
-              orders.map((o) => (
-                <div key={o.id} className="bg-white rounded-2xl border border-zinc-200 p-4 flex items-center justify-between gap-3 shadow-sm">
-                  <div className="min-w-0">
-                    <div className="font-black text-sm text-[#18181B] truncate">{o.restaurant?.name}</div>
-                    <div className="text-[11px] text-zinc-500">#{o.orderNumber} • ₹{o.totalAmount} • {o.status}</div>
+              orders.map((o) => {
+                const itemsSummary = (o.items || [])
+                  .map((it: any) => `${it.quantity}× ${it.nameSnapshot || it.itemName || "Item"}`)
+                  .join(", ");
+                const lower = `${itemsSummary} ${o.restaurant?.name || ""}`.toLowerCase();
+                const dishEmoji = lower.includes("pizza")
+                  ? "🍕"
+                  : lower.includes("biryani")
+                    ? "🍚"
+                    : lower.includes("burger")
+                      ? "🍔"
+                      : lower.includes("coffee")
+                        ? "☕"
+                        : lower.includes("thali") || lower.includes("tiffin")
+                          ? "🍱"
+                          : lower.includes("cake")
+                            ? "🍰"
+                            : "🍛";
+                return (
+                  <div key={o.id} className="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm">
+                    <div className="h-24 bg-gradient-to-br from-yellow-100 via-zinc-100 to-amber-100 relative flex items-center justify-center overflow-hidden">
+                      {o.restaurant?.imageUrl ? (
+                        <img src={o.restaurant.imageUrl} alt={o.restaurant?.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="text-4xl">{dishEmoji}</span>
+                      )}
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#18181B]/90 text-[#FACC15] text-[9px] font-black">
+                        {o.status}
+                      </span>
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-white/95 text-[#18181B] text-[10px] font-black shadow">
+                        ₹{o.totalAmount}
+                      </span>
+                    </div>
+                    <div className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-black text-sm text-[#18181B] truncate">{o.restaurant?.name}</div>
+                        <div className="text-[11px] text-zinc-600 line-clamp-1">{itemsSummary || `Order #${o.orderNumber}`}</div>
+                        <div className="text-[10px] text-zinc-400">
+                          #{o.orderNumber}{o.createdAt ? ` • ${new Date(o.createdAt).toLocaleDateString()}` : ""}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => { onClose(); onReorder(o.id); }}
+                        className="px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black shrink-0"
+                      >
+                        🔁 Reorder
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => { onClose(); onReorder(o.id); }}
-                    className="px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black shrink-0"
-                  >
-                    🔁 Reorder
-                  </button>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
