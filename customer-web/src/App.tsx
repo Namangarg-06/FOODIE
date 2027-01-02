@@ -714,9 +714,6 @@ export default function App() {
           </div>
 
           <nav className="flex items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-extrabold">
-            <button onClick={() => (token ? setShowMySubs(true) : setShowAuth(true))} className="hidden md:inline px-3 py-2 rounded-xl bg-zinc-900/10 hover:bg-zinc-900/20">
-              My Plans ({mySubs.length})
-            </button>
             <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="hidden sm:inline px-3 py-2 rounded-xl bg-white/80 hover:bg-white shadow-sm">
               Orders ({orders.length})
             </button>
@@ -804,7 +801,7 @@ export default function App() {
                   list="india-locations"
                   value={locationInput}
                   onChange={(e) => handleLocationChange(e.target.value)}
-                  placeholder="Enter location"
+                  placeholder="Enter your location"
                   aria-label="Enter your delivery location"
                   className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold truncate"
                 />
@@ -819,7 +816,7 @@ export default function App() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search food, mess..."
+                  placeholder="Search restaurants, mess..."
                   aria-label="Search for restaurant, mess, item or more"
                   className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-[#18181B] focus:outline-none placeholder:text-zinc-500 truncate"
                 />
@@ -1486,11 +1483,50 @@ export default function App() {
                   <button onClick={() => setPayMethod("RAZORPAY")} className={`py-2 rounded-xl border ${payMethod === "RAZORPAY" ? "bg-[#18181B] text-[#FACC15]" : ""}`}>Razorpay</button>
                 </div>
                 {pricing && (
-                  <div className="text-xs space-y-1 border-t pt-2">
-                    <div className="flex justify-between"><span>Subtotal</span><span>₹{pricing.itemSubtotal}</span></div>
-                    <div className="flex justify-between"><span>Delivery + Platform</span><span>₹{pricing.deliveryFee + pricing.platformFee}</span></div>
-                    <div className="flex justify-between"><span>GST</span><span>₹{pricing.taxAmount}</span></div>
-                    <div className="flex justify-between font-black text-sm border-t pt-1"><span>TOTAL</span><span>₹{pricing.totalAmount}</span></div>
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-emerald-200/70">
+                      <span className="font-black text-emerald-800 text-[11px]">✓ Zero Hidden Fees • Menu Prices</span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-black">NO MARKUP</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Item Total (Menu Price)</span>
+                      <span className="font-bold">₹{pricing.itemSubtotal}</span>
+                    </div>
+                    {Number(pricing.couponDiscount || 0) > 0 && (
+                      <div className="flex justify-between text-emerald-700 font-bold">
+                        <span>Coupon Discount</span>
+                        <span>-₹{pricing.couponDiscount}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span>Packaging Fee</span>
+                      <span className="font-black text-emerald-700">₹0 <span className="text-[10px]">FREE</span></span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Platform Fee</span>
+                      <span className="font-black text-emerald-700">₹0 <span className="text-[10px]">FREE</span></span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Delivery Fee {pricing.deliveryFee === 0 ? "(₹99+)" : ""}</span>
+                      {pricing.deliveryFee === 0 ? (
+                        <span className="font-black text-emerald-700">FREE</span>
+                      ) : (
+                        <span className="font-bold">₹{pricing.deliveryFee}</span>
+                      )}
+                    </div>
+                    {Number(pricing.amountForFreeDelivery || 0) > 0 && (
+                      <div className="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-lg px-2 py-1">
+                        Add ₹{pricing.amountForFreeDelivery} more for FREE Delivery!
+                      </div>
+                    )}
+                    <div className="flex justify-between text-zinc-600">
+                      <span>GST (5%)</span>
+                      <span>₹{pricing.taxAmount}</span>
+                    </div>
+                    <div className="flex justify-between font-black text-sm text-[#18181B] border-t border-zinc-300 pt-2">
+                      <span>TO PAY</span>
+                      <span>₹{pricing.totalAmount}</span>
+                    </div>
                   </div>
                 )}
                 {checkoutErr && <div className="text-xs text-rose-700 bg-rose-50 rounded-xl p-2">{checkoutErr}</div>}

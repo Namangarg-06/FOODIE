@@ -23,6 +23,7 @@ export interface PlatformFeeConfig {
   commissionRate: number;
   riderBaseEarning: number;
   loyaltyPointValue: number;
+  freeDeliveryThreshold?: number;
 }
 
 export interface PricingResult {
@@ -30,6 +31,7 @@ export interface PricingResult {
   couponDiscount: number;
   loyaltyDiscount: number;
   deliveryFee: number;
+  packagingFee: number;
   platformFee: number;
   taxAmount: number;
   totalAmount: number;
@@ -37,6 +39,8 @@ export interface PricingResult {
   restaurantPayable: number;
   riderEarning: number;
   pointsUsed: number;
+  freeDeliveryThreshold?: number;
+  amountForFreeDelivery?: number;
 }
 
 export function round2(n: number): number {
@@ -60,6 +64,10 @@ export function calculateOrderPricing(params: {
 
   let couponDiscount = 0;
   let deliveryFee = itemSubtotal > 0 ? Math.max(0, params.config.deliveryFee) : 0;
+  const freeThreshold = params.config.freeDeliveryThreshold;
+  if (freeThreshold && freeThreshold > 0 && itemSubtotal >= freeThreshold) {
+    deliveryFee = 0;
+  }
 
   if (params.coupon && params.coupon.isActive && itemSubtotal >= params.coupon.minOrder) {
     if (params.coupon.type === CouponType.FREE_DELIVERY) {
@@ -91,11 +99,18 @@ export function calculateOrderPricing(params: {
   const restaurantPayable = Math.max(0, round2(itemSubtotal - commissionAmount));
   const riderEarning = itemSubtotal > 0 ? Math.max(0, params.config.riderBaseEarning) : 0;
 
+  const packagingFee = 0;
+  const amountForFreeDelivery =
+    freeThreshold && freeThreshold > 0 && itemSubtotal < freeThreshold
+      ? round2(freeThreshold - itemSubtotal)
+      : 0;
+
   return {
     itemSubtotal,
     couponDiscount,
     loyaltyDiscount,
     deliveryFee,
+    packagingFee,
     platformFee,
     taxAmount,
     totalAmount,
@@ -103,5 +118,7 @@ export function calculateOrderPricing(params: {
     restaurantPayable,
     riderEarning,
     pointsUsed: maxRedeemPts,
+    freeDeliveryThreshold: freeThreshold,
+    amountForFreeDelivery,
   };
 }

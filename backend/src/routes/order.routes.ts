@@ -107,12 +107,13 @@ router.post("/", async (req: AuthRequest, res, next) => {
       requestedPoints: body.redeemPoints,
       availablePoints: user.rewardPoints,
       config: {
-        deliveryFee: Number(config?.deliveryFee ?? 29),
-        platformFee: Number(config?.platformFee ?? 6),
+        deliveryFee: Number(config?.deliveryFee ?? 25),
+        platformFee: 0, // Zero hidden platform fee (Ownly-style transparent pricing)
         gstPercent: Number(config?.gstPercent ?? 5),
-        commissionRate: Number(cart.restaurant.commissionRate ?? config?.defaultCommission ?? 18),
+        commissionRate: 0, // Zero commission markup (offline menu prices)
         riderBaseEarning: Number(config?.riderBaseEarning ?? 30),
         loyaltyPointValue: Number(config?.loyaltyPointValue ?? 0.5),
+        freeDeliveryThreshold: 99,
       },
     });
 
