@@ -254,7 +254,14 @@ export default function App() {
   const matchesSearch = (r: any) => {
     if (dietFilter === "VEG" && !r.isPureVeg) return false;
     if (dietFilter === "NON_VEG" && r.isPureVeg) return false;
-    if (selectedCuisine && !(r.cuisines || []).some((c: string) => c.toLowerCase().includes(selectedCuisine.toLowerCase()))) return false;
+    if (selectedCuisine) {
+      const needle = selectedCuisine.toLowerCase() === "jain food" ? "jain" : selectedCuisine.toLowerCase();
+      const hitCuisine = (r.cuisines || []).some((c: string) => c.toLowerCase().includes(needle));
+      const hitName = String(r.name || "").toLowerCase().includes(needle);
+      const hitDesc = String(r.description || "").toLowerCase().includes(needle);
+      const hitItem = (r.menuItems || []).some((i: any) => String(i.name || "").toLowerCase().includes(needle));
+      if (!hitCuisine && !hitName && !hitDesc && !hitItem) return false;
+    }
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -264,6 +271,14 @@ export default function App() {
       (r.area || "").toLowerCase().includes(q)
     );
   };
+
+  const displayCategories = useMemo(() => {
+    const base = [...categories];
+    if (!base.some((c) => String(c.name || "").toLowerCase().includes("jain"))) {
+      base.push({ id: "jain-food-local", name: "Jain Food", slug: "jain-food", emoji: "🌿" });
+    }
+    return base;
+  }, [categories]);
 
   const sortByRatingDesc = (a: any, b: any) =>
     Number(b.avgRating || 0) - Number(a.avgRating || 0) ||
@@ -736,7 +751,21 @@ export default function App() {
           </nav>
         </header>
 
-        <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-2 pb-4 sm:pt-5 sm:pb-12 text-center space-y-2.5 sm:space-y-5">
+        <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-1.5 pb-4 sm:pt-5 sm:pb-12 text-center space-y-2.5 sm:space-y-5">
+          {/* Mobile-only TOP Location Strip (Ownly / Swiggy style, above the 4 quick tabs!) */}
+          <div className="sm:hidden bg-white/95 rounded-xl px-3 h-10 flex items-center gap-2 shadow-sm border border-zinc-900/10">
+            <button onClick={detectGpsLocation} title="Detect GPS location" className="text-sm shrink-0">📍</button>
+            <input
+              list="india-locations"
+              value={locationInput}
+              onChange={(e) => handleLocationChange(e.target.value)}
+              placeholder="Enter your location"
+              aria-label="Enter your delivery location"
+              className="w-full min-w-0 bg-transparent text-xs font-extrabold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-bold truncate"
+            />
+            <span className="text-zinc-500 text-xs shrink-0">▾</span>
+          </div>
+
           <h1 className="hidden sm:block text-5xl font-black leading-tight tracking-tight text-[#18181B]">
             Hot Food. Great Tables. Daily Meals. <br /> All in One Place.
           </h1>
@@ -796,25 +825,25 @@ export default function App() {
             </button>
           </div>
 
-          {/* Editable Delivery Location + Search (Always side-by-side on ONE compact row BELOW tabs) */}
+          {/* Desktop: Location + Search side-by-side | Mobile: Full-width Search below tabs (Location is on TOP) */}
           <div className="max-w-3xl mx-auto space-y-1.5 sm:space-y-2">
-            <div className="grid grid-cols-[38%_1fr] sm:grid-cols-[310px_1fr] gap-1.5 sm:gap-3">
-              <div className="bg-white rounded-xl sm:rounded-2xl px-2 sm:px-4 h-10 sm:h-14 flex items-center gap-1 sm:gap-2.5 shadow-md sm:shadow-lg border border-zinc-900/10 sm:border-2 min-w-0">
-                <button onClick={detectGpsLocation} title="Detect GPS location" className="text-sm sm:text-lg shrink-0">📍</button>
+            <div className="grid grid-cols-1 sm:grid-cols-[310px_1fr] gap-1.5 sm:gap-3">
+              <div className="hidden sm:flex bg-white rounded-2xl px-4 h-14 items-center gap-2.5 shadow-lg border-2 border-zinc-900/10 min-w-0">
+                <button onClick={detectGpsLocation} title="Detect GPS location" className="text-lg shrink-0">📍</button>
                 <input
                   list="india-locations"
                   value={locationInput}
                   onChange={(e) => handleLocationChange(e.target.value)}
                   placeholder="Enter your location"
                   aria-label="Enter your delivery location"
-                  className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold truncate"
+                  className="w-full min-w-0 bg-transparent text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold truncate"
                 />
-                <datalist id="india-locations">
-                  {locationOptions.map((opt) => (
-                    <option key={opt} value={opt} />
-                  ))}
-                </datalist>
               </div>
+              <datalist id="india-locations">
+                {locationOptions.map((opt) => (
+                  <option key={opt} value={opt} />
+                ))}
+              </datalist>
               <div className="bg-white rounded-xl sm:rounded-2xl px-2 sm:px-4 h-10 sm:h-14 flex items-center gap-1 sm:gap-2 shadow-md sm:shadow-lg border border-zinc-900/10 sm:border-2 min-w-0">
                 <span className="text-zinc-600 text-xs sm:text-base shrink-0">🔍</span>
                 <input
@@ -905,14 +934,14 @@ export default function App() {
         )}
 
         {/* STICKY EXPLORE BY CRAVING (stays pinned on top while scrolling!) */}
-        {categories.length > 0 && (
+        {displayCategories.length > 0 && (
           <section className="sticky top-0 z-20 -mx-3 sm:-mx-6 px-3 sm:px-6 py-2.5 sm:py-3.5 bg-zinc-100/95 backdrop-blur-md border-b border-zinc-200/90 shadow-sm space-y-2 sm:space-y-3 safe-pt">
             <div className="flex justify-between items-center">
               <h2 className="text-xs sm:text-xl font-black text-[#18181B]">Explore by craving</h2>
               {selectedCuisine && <button onClick={() => setSelectedCuisine("")} className="text-[10px] sm:text-xs font-bold underline text-zinc-600">Clear</button>}
             </div>
             <div className="flex gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar pb-0.5">
-              {categories.map((c) => {
+              {displayCategories.map((c) => {
                 const active = selectedCuisine === c.name;
                 return (
                   <button key={c.id} onClick={() => setSelectedCuisine(active ? "" : c.name)} className="flex flex-col items-center gap-1 shrink-0 w-14 sm:w-20 group">

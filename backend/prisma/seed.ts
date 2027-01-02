@@ -336,6 +336,7 @@ async function main() {
     { name: "Chinese", slug: "chinese", emoji: "🍜", sortOrder: 6 },
     { name: "Desserts", slug: "desserts", emoji: "🍰", sortOrder: 7 },
     { name: "Beverages", slug: "beverages", emoji: "🧋", sortOrder: 8 },
+    { name: "Jain Food", slug: "jain-food", emoji: "🌿", sortOrder: 9 },
   ];
   for (const cat of categories) {
     await prisma.foodCategory.upsert({
