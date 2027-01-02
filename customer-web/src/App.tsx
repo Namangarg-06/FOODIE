@@ -727,12 +727,36 @@ export default function App() {
           className="hidden xl:block pointer-events-none select-none absolute right-0 bottom-0 h-[310px] w-auto object-contain opacity-95 drop-shadow-2xl rounded-tl-[3.5rem]"
         />
 
-        <header className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 safe-pt min-h-[54px] sm:min-h-[80px] flex items-center justify-between gap-2">
-          <div className="cursor-pointer scale-90 origin-left sm:scale-100" onClick={() => { setSelectedCuisine(""); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-            <DineFastLogo size={34} subtitle="Food at Your Doorstep" />
+        <header className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 safe-pt min-h-[58px] sm:min-h-[80px] flex items-center justify-between gap-2">
+          {/* Desktop: DINE FAST Logo */}
+          <div className="hidden sm:block cursor-pointer" onClick={() => { setSelectedCuisine(""); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            <DineFastLogo size={36} subtitle="Food at Your Doorstep" />
           </div>
 
-          <nav className="flex items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-extrabold">
+          {/* Mobile: Very-Top Location Header (Swiggy / Ownly style — right at top left!) */}
+          <div className="sm:hidden flex items-center gap-1.5 min-w-0 flex-1 py-1">
+            <button onClick={detectGpsLocation} title="Detect GPS location" className="h-8 w-8 rounded-full bg-[#18181B] text-[#FACC15] flex items-center justify-center text-sm shrink-0 shadow-sm">
+              📍
+            </button>
+            <div className="min-w-0 flex-1 text-left leading-tight">
+              <div className="flex items-center gap-0.5 min-w-0">
+                <input
+                  list="india-locations"
+                  value={locationInput}
+                  onChange={(e) => handleLocationChange(e.target.value)}
+                  placeholder="Enter your location"
+                  aria-label="Enter your delivery location"
+                  className="w-full min-w-0 bg-transparent text-sm font-black text-[#18181B] focus:outline-none placeholder:text-[#18181B] truncate"
+                />
+                <span className="text-[#18181B] text-base font-black shrink-0">›</span>
+              </div>
+              <div className="text-[10px] font-bold text-zinc-800/80 truncate">
+                {locationInput ? "Tap pin for GPS • DINE FAST" : "Set delivery address • DINE FAST"}
+              </div>
+            </div>
+          </div>
+
+          <nav className="flex items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-extrabold shrink-0">
             <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="hidden sm:inline px-3 py-2 rounded-xl bg-white/80 hover:bg-white shadow-sm">
               Orders ({orders.length})
             </button>
@@ -752,20 +776,6 @@ export default function App() {
         </header>
 
         <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-1.5 pb-4 sm:pt-5 sm:pb-12 text-center space-y-2.5 sm:space-y-5">
-          {/* Mobile-only TOP Location Strip (Ownly / Swiggy style, above the 4 quick tabs!) */}
-          <div className="sm:hidden bg-white/95 rounded-xl px-3 h-10 flex items-center gap-2 shadow-sm border border-zinc-900/10">
-            <button onClick={detectGpsLocation} title="Detect GPS location" className="text-sm shrink-0">📍</button>
-            <input
-              list="india-locations"
-              value={locationInput}
-              onChange={(e) => handleLocationChange(e.target.value)}
-              placeholder="Enter your location"
-              aria-label="Enter your delivery location"
-              className="w-full min-w-0 bg-transparent text-xs font-extrabold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-bold truncate"
-            />
-            <span className="text-zinc-500 text-xs shrink-0">▾</span>
-          </div>
-
           <h1 className="hidden sm:block text-5xl font-black leading-tight tracking-tight text-[#18181B]">
             Hot Food. Great Tables. Daily Meals. <br /> All in One Place.
           </h1>
