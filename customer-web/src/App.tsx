@@ -1603,14 +1603,19 @@ export default function App() {
         </div>
       )}
 
-      {/* Swiggy-Style Live GPS & India Area Location Picker Sheet */}
+      {/* Swiggy-Style Full-Screen Draggable Map & Address Picker */}
       <LocationPicker
         open={showLocationPicker}
         onClose={() => setShowLocationPicker(false)}
         cities={cities}
         fallbackCities={fallbackCities}
         addresses={addresses}
+        token={token}
         onSelect={handleSelectLocation}
+        onAddressSaved={async (savedId) => {
+          await loadCustomerState();
+          if (savedId) setAddrId(savedId);
+        }}
         onNotify={showToast}
       />
 
