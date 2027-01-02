@@ -9,8 +9,6 @@ import { emitOrderEvent } from "../utils/socket";
 
 const router = Router();
 router.use(requireAuth, requireRoles("ADMIN", "STAFF"));
-// Critical platform, KYC, pricing, city & payout controls are strictly restricted to the Owner (ADMIN).
-const ownerOnly = requireRoles("ADMIN");
 
 router.get("/dashboard", async (_req, res, next) => {
   try {
@@ -48,7 +46,7 @@ router.get("/dashboard", async (_req, res, next) => {
   }
 });
 
-router.patch("/config", ownerOnly, async (req: AuthRequest, res, next) => {
+router.patch("/config", async (req: AuthRequest, res, next) => {
   try {
     const body = z
       .object({
@@ -86,34 +84,6 @@ router.get("/users", async (_req, res, next) => {
   }
 });
 
-router.patch("/users/:id/status", ownerOnly, async (req: AuthRequest, res, next) => {
-  try {
-    const body = z.object({ isActive: z.boolean() }).parse(req.body);
-    if (req.params.id === req.user!.id) {
-      throw new AppError("You cannot suspend your own owner account", 400);
-    }
-    const updated = await prisma.user.update({
-      where: { id: req.params.id },
-      data: { isActive: body.isActive },
-      select: { id: true, name: true, role: true, isActive: true },
-    });
-    if (!body.isActive) {
-      await prisma.refreshToken.updateMany({ where: { userId: updated.id }, data: { revoked: true } });
-    }
-    await prisma.auditLog.create({
-      data: {
-        actorId: req.user!.id,
-        action: body.isActive ? "USER_UNBLOCKED" : "USER_BLOCKED",
-        entity: "user",
-        entityId: updated.id,
-      },
-    });
-    res.json({ success: true, data: updated });
-  } catch (err) {
-    next(err);
-  }
-});
-
 router.get("/restaurants", async (_req, res, next) => {
   try {
     const list = await prisma.restaurant.findMany({
@@ -126,7 +96,7 @@ router.get("/restaurants", async (_req, res, next) => {
   }
 });
 
-router.patch("/restaurants/:id/approval", ownerOnly, async (req: AuthRequest, res, next) => {
+router.patch("/restaurants/:id/approval", async (req: AuthRequest, res, next) => {
   try {
     const status = z.enum(["PENDING", "APPROVED", "REJECTED", "SUSPENDED"]).parse(req.body?.status);
     const updated = await prisma.restaurant.update({ where: { id: req.params.id }, data: { approvalStatus: status as ApprovalStatus } });
@@ -149,7 +119,7 @@ router.get("/riders", async (_req, res, next) => {
   }
 });
 
-router.patch("/riders/:id/approval", ownerOnly, async (req: AuthRequest, res, next) => {
+router.patch("/riders/:id/approval", async (req: AuthRequest, res, next) => {
   try {
     const status = z.enum(["PENDING", "APPROVED", "REJECTED", "SUSPENDED"]).parse(req.body?.status);
     const updated = await prisma.deliveryPartner.update({ where: { id: req.params.id }, data: { approvalStatus: status as ApprovalStatus } });
@@ -195,7 +165,7 @@ router.post("/orders/:id/assign-rider", async (req: AuthRequest, res, next) => {
   }
 });
 
-router.post("/refunds/:id/approve", ownerOnly, async (req: AuthRequest, res, next) => {
+router.post("/refunds/:id/approve", async (req: AuthRequest, res, next) => {
   try {
     const refund = await prisma.refund.update({
       where: { id: req.params.id },
@@ -295,7 +265,7 @@ router.get("/cities", async (_req, res, next) => {
   }
 });
 
-router.post("/cities", ownerOnly, async (req: AuthRequest, res, next) => {
+router.post("/cities", async (req: AuthRequest, res, next) => {
   try {
     const body = z.object({ name: z.string().trim().min(2), state: z.string().trim().min(2) }).parse(req.body);
     const city = await prisma.city.upsert({
@@ -312,7 +282,7 @@ router.post("/cities", ownerOnly, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.patch("/cities/:id", ownerOnly, async (req: AuthRequest, res, next) => {
+router.patch("/cities/:id", async (req: AuthRequest, res, next) => {
   try {
     const body = z.object({ isActive: z.boolean() }).parse(req.body);
     const city = await prisma.city.update({ where: { id: req.params.id }, data: { isActive: body.isActive } });
@@ -325,7 +295,7 @@ router.patch("/cities/:id", ownerOnly, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.post("/zones", ownerOnly, async (req: AuthRequest, res, next) => {
+router.post("/zones", async (req: AuthRequest, res, next) => {
   try {
     const body = z
       .object({
@@ -359,7 +329,7 @@ router.post("/zones", ownerOnly, async (req: AuthRequest, res, next) => {
   }
 });
 
-router.patch("/zones/:id", ownerOnly, async (req: AuthRequest, res, next) => {
+router.patch("/zones/:id", async (req: AuthRequest, res, next) => {
   try {
     const body = z
       .object({
@@ -436,7 +406,7 @@ router.get("/settlements", async (_req, res, next) => {
   }
 });
 
-router.patch("/restaurants/:id/payout-account", ownerOnly, async (req: AuthRequest, res, next) => {
+router.patch("/restaurants/:id/payout-account", async (req: AuthRequest, res, next) => {
   try {
     const body = z
       .object({
@@ -467,7 +437,7 @@ router.patch("/restaurants/:id/payout-account", ownerOnly, async (req: AuthReque
   }
 });
 
-router.post("/settlements/generate", ownerOnly, async (req: AuthRequest, res, next) => {
+router.post("/settlements/generate", async (req: AuthRequest, res, next) => {
   try {
     const restaurants = await prisma.restaurant.findMany({
       where: { approvalStatus: "APPROVED" },
@@ -526,7 +496,7 @@ router.post("/settlements/generate", ownerOnly, async (req: AuthRequest, res, ne
   }
 });
 
-router.post("/settlements/:id/payout", ownerOnly, async (req: AuthRequest, res, next) => {
+router.post("/settlements/:id/payout", async (req: AuthRequest, res, next) => {
   try {
     const body = z
       .object({

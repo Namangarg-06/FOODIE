@@ -57,6 +57,7 @@ export default function App() {
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedCuisine, setSelectedCuisine] = useState("");
+  const [failedCravingImgs, setFailedCravingImgs] = useState<Record<string, boolean>>({});
   const [diningSubFilter, setDiningSubFilter] = useState<"ALL" | "RESTAURANT" | "CAFE" | "HOTEL">("ALL");
   const [subsSubFilter, setSubsSubFilter] = useState<"ALL" | "TIFFIN" | "MESS" | "CLOUD_KITCHEN">("ALL");
   const [subsViewMode, setSubsViewMode] = useState<"BOTH" | "DAILY" | "PLANS">("BOTH");
@@ -251,27 +252,27 @@ export default function App() {
 
   const CRAVING_CATEGORIES = useMemo(
     () => [
-      { id: "pizza", name: "Pizza", emoji: "🍕" },
-      { id: "burger", name: "Burger", emoji: "🍔" },
-      { id: "pasta", name: "Pasta", emoji: "🍝" },
-      { id: "noodles", name: "Noodles", emoji: "🍜" },
-      { id: "sandwich", name: "Sandwich", emoji: "🥪" },
-      { id: "momos", name: "Momos", emoji: "🥟" },
-      { id: "khichdi", name: "Khichdi", emoji: "🍲" },
-      { id: "roll", name: "Roll", emoji: "🌯" },
-      { id: "samosa", name: "Samosa", emoji: "🔺" },
-      { id: "kachori", name: "Kachori", emoji: "🥮" },
-      { id: "poha", name: "Poha", emoji: "🥣" },
-      { id: "biryani", name: "Biryani", emoji: "🍚" },
-      { id: "vada-pav", name: "Vada Pav", emoji: "🥙" },
-      { id: "dosa", name: "Dosa", emoji: "🥞" },
-      { id: "paratha", name: "Paratha", emoji: "🫓" },
-      { id: "manchurian", name: "Manchurian", emoji: "🥘" },
-      { id: "garlic-bread", name: "Garlic Bread", emoji: "🥖" },
-      { id: "cake", name: "Cake", emoji: "🍰" },
-      { id: "sweets", name: "Sweets", emoji: "🍬" },
-      { id: "rasgulla", name: "Rasgulla", emoji: "⚪" },
-      { id: "jain-foods", name: "Jain Foods", emoji: "🌿" },
+      { id: "pizza", name: "Pizza", emoji: "🍕", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Margherita_Originale.JPG/330px-Margherita_Originale.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "burger", name: "Burger", emoji: "🍔", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/09_Burger_King_cheeseburger_bite_in_Sweden_-_fast_food_cheeseburger_in_McDonald%27s_restaurant.jpg/330px-09_Burger_King_cheeseburger_bite_in_Sweden_-_fast_food_cheeseburger_in_McDonald%27s_restaurant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "pasta", name: "Pasta", emoji: "🍝", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Uncoocked_pasta_in_white_dish.jpg/330px-Uncoocked_pasta_in_white_dish.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "noodles", name: "Noodles", emoji: "🍜", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Tasty_hakka_noodles_image.jpg/330px-Tasty_hakka_noodles_image.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "sandwich", name: "Sandwich", emoji: "🥪", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Grilled_club_sandwiches_served_with_fries_on_paper_liner.jpg/330px-Grilled_club_sandwiches_served_with_fries_on_paper_liner.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "momos", name: "Momos", emoji: "🥟", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Steamed_Momos_-_KOLKATA.jpg/330px-Steamed_Momos_-_KOLKATA.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "khichdi", name: "Khichdi", emoji: "🍲", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Masala_Khichadi.jpg/330px-Masala_Khichadi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "roll", name: "Roll", emoji: "🌯", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Chicken-kathi-roll-recipe.jpg/330px-Chicken-kathi-roll-recipe.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "samosa", name: "Samosa", emoji: "🔺", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Samosa_AMU%27s_canteen.jpg/330px-Samosa_AMU%27s_canteen.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "kachori", name: "Kachori", emoji: "🥮", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Kachori_MA23.jpg/330px-Kachori_MA23.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "poha", name: "Poha", emoji: "🥣", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Poha_in_the_Morning_-_Indori_Food.jpg/330px-Poha_in_the_Morning_-_Indori_Food.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "biryani", name: "Biryani", emoji: "🍚", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Chicken_Hyderabadi_Biryani.JPG/330px-Chicken_Hyderabadi_Biryani.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "vada-pav", name: "Vada Pav", emoji: "🥙", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Aran_Vada_Pav_Mumbai.jpg/330px-Aran_Vada_Pav_Mumbai.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "dosa", name: "Dosa", emoji: "🥞", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Masala_dosa_01.jpg/330px-Masala_dosa_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "paratha", name: "Paratha", emoji: "🫓", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Aloo_Paratha_North_Indian.jpg/330px-Aloo_Paratha_North_Indian.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "manchurian", name: "Manchurian", emoji: "🥘", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Hakka_Noodles%2C_Veg_Manchurian_PK009.jpg/330px-Hakka_Noodles%2C_Veg_Manchurian_PK009.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "garlic-bread", name: "Garlic Bread", emoji: "🥖", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Garlic_bread_baguettes_2.jpg/330px-Garlic_bread_baguettes_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "cake", name: "Cake", emoji: "🍰", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Piece_of_tiramisu_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg/330px-Piece_of_tiramisu_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "sweets", name: "Sweets", emoji: "🍬", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Sweets_Mithai_in_Shops_for_Diwali_and_other_Festivals_of_India.jpg/330px-Sweets_Mithai_in_Shops_for_Diwali_and_other_Festivals_of_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "rasgulla", name: "Rasgulla", emoji: "⚪", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/RasGulla_Jaggery.jpg/330px-RasGulla_Jaggery.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
+      { id: "jain-foods", name: "Jain Foods", emoji: "🌿", imageUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/North_Indian_Vegetarian_Thali-MB51.jpg/330px-North_Indian_Vegetarian_Thali-MB51.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail" },
     ],
     [],
   );
@@ -1016,16 +1017,28 @@ export default function App() {
             <div className="flex gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar pb-0.5">
               {displayCategories.map((c) => {
                 const active = selectedCuisine === c.name;
+                const showPhoto = Boolean(c.imageUrl && !failedCravingImgs[c.id]);
                 return (
                   <button key={c.id} onClick={() => setSelectedCuisine(active ? "" : c.name)} className="flex flex-col items-center gap-1 shrink-0 w-14 sm:w-20 group">
                     <div
-                      className={`h-12 w-12 sm:h-16 sm:w-16 rounded-2xl flex items-center justify-center text-2xl sm:text-4xl border-2 transition shadow-sm ${
+                      className={`h-12 w-12 sm:h-16 sm:w-16 rounded-2xl overflow-hidden flex items-center justify-center text-2xl sm:text-4xl border-2 transition shadow-sm ${
                         active
-                          ? "bg-[#FACC15] border-[#18181B] shadow-md scale-105"
+                          ? "bg-[#FACC15] border-[#18181B] shadow-md scale-105 ring-2 ring-[#FACC15]"
                           : "bg-white border-zinc-200 group-hover:bg-yellow-100 group-hover:border-[#FACC15]"
                       }`}
                     >
-                      {c.emoji}
+                      {showPhoto ? (
+                        <img
+                          src={c.imageUrl}
+                          alt={c.name}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedCravingImgs((prev) => ({ ...prev, [c.id]: true }))}
+                          className="h-full w-full object-cover group-hover:scale-110 transition duration-300"
+                        />
+                      ) : (
+                        <span>{c.emoji}</span>
+                      )}
                     </div>
                     <span className={`text-[9px] sm:text-xs font-extrabold truncate w-full text-center ${active ? "text-[#18181B]" : "text-zinc-700"}`}>
                       {c.name}
