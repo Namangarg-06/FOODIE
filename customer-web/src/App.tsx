@@ -249,11 +249,39 @@ export default function App() {
     }
   };
 
+  const CRAVING_CATEGORIES = useMemo(
+    () => [
+      { id: "pizza", name: "Pizza", emoji: "🍕" },
+      { id: "burger", name: "Burger", emoji: "🍔" },
+      { id: "pasta", name: "Pasta", emoji: "🍝" },
+      { id: "noodles", name: "Noodles", emoji: "🍜" },
+      { id: "sandwich", name: "Sandwich", emoji: "🥪" },
+      { id: "momos", name: "Momos", emoji: "🥟" },
+      { id: "khichdi", name: "Khichdi", emoji: "🍲" },
+      { id: "roll", name: "Roll", emoji: "🌯" },
+      { id: "samosa", name: "Samosa", emoji: "🔺" },
+      { id: "kachori", name: "Kachori", emoji: "🥮" },
+      { id: "poha", name: "Poha", emoji: "🥣" },
+      { id: "biryani", name: "Biryani", emoji: "🍚" },
+      { id: "vada-pav", name: "Vada Pav", emoji: "🥙" },
+      { id: "dosa", name: "Dosa", emoji: "🥞" },
+      { id: "paratha", name: "Paratha", emoji: "🫓" },
+      { id: "manchurian", name: "Manchurian", emoji: "🥘" },
+      { id: "garlic-bread", name: "Garlic Bread", emoji: "🥖" },
+      { id: "cake", name: "Cake", emoji: "🍰" },
+      { id: "sweets", name: "Sweets", emoji: "🍬" },
+      { id: "rasgulla", name: "Rasgulla", emoji: "⚪" },
+      { id: "jain-foods", name: "Jain Foods", emoji: "🌿" },
+    ],
+    [],
+  );
+
   const matchesSearch = (r: any) => {
     if (dietFilter === "VEG" && !r.isPureVeg) return false;
     if (dietFilter === "NON_VEG" && r.isPureVeg) return false;
     if (selectedCuisine) {
-      const needle = selectedCuisine.toLowerCase() === "jain food" ? "jain" : selectedCuisine.toLowerCase();
+      const selLow = selectedCuisine.toLowerCase();
+      const needle = selLow.includes("jain") ? "jain" : selLow;
       const hitCuisine = (r.cuisines || []).some((c: string) => c.toLowerCase().includes(needle));
       const hitName = String(r.name || "").toLowerCase().includes(needle);
       const hitDesc = String(r.description || "").toLowerCase().includes(needle);
@@ -270,13 +298,7 @@ export default function App() {
     );
   };
 
-  const displayCategories = useMemo(() => {
-    const base = [...categories];
-    if (!base.some((c) => String(c.name || "").toLowerCase().includes("jain"))) {
-      base.push({ id: "jain-food-local", name: "Jain Food", slug: "jain-food", emoji: "🌿" });
-    }
-    return base;
-  }, [categories]);
+  const displayCategories = CRAVING_CATEGORIES;
 
   const sortByRatingDesc = (a: any, b: any) =>
     Number(b.avgRating || 0) - Number(a.avgRating || 0) ||
@@ -1194,6 +1216,104 @@ export default function App() {
               );
             })}
           </div>
+        </section>
+
+        {/* SECTION D: DEDICATED REORDER PAST MEALS (Bottom Section with Visual Order Cards!) */}
+        <section className="space-y-3 sm:space-y-5 bg-white border border-zinc-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm sm:text-2xl font-black text-[#18181B]">🔁 Reorder Past Meals</h2>
+              <p className="text-[10px] sm:text-xs text-zinc-500">Quickly re-order your favourite past dishes in 1 tap</p>
+            </div>
+            {token && orders.length > 0 && (
+              <button onClick={() => setShowOrders(true)} className="text-[11px] sm:text-xs font-black underline text-[#18181B]">
+                View All ({orders.length})
+              </button>
+            )}
+          </div>
+
+          {!token ? (
+            <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+              <div>
+                <div className="font-black text-sm text-[#18181B]">Sign in to see your past orders</div>
+                <div className="text-xs text-zinc-500">Your previously ordered meals will appear right here for 1-tap reorder.</div>
+              </div>
+              <button onClick={() => setShowAuth(true)} className="px-5 py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black shrink-0">
+                Sign in →
+              </button>
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center text-xs text-zinc-500">
+              No past orders yet — place your first order and it will appear right here to reorder anytime!
+            </div>
+          ) : (
+            <div className="flex overflow-x-auto no-scrollbar gap-3 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:overflow-visible">
+              {orders.slice(0, 8).map((o) => {
+                const itemsSummary = (o.items || [])
+                  .map((it: any) => `${it.quantity}× ${it.nameSnapshot || it.itemName || "Item"}`)
+                  .join(", ");
+                const firstImg = o.restaurant?.imageUrl || "";
+                const lower = `${itemsSummary} ${o.restaurant?.name || ""}`.toLowerCase();
+                const dishEmoji = lower.includes("pizza")
+                  ? "🍕"
+                  : lower.includes("biryani")
+                    ? "🍚"
+                    : lower.includes("burger")
+                      ? "🍔"
+                      : lower.includes("coffee")
+                        ? "☕"
+                        : lower.includes("thali") || lower.includes("tiffin")
+                          ? "🍱"
+                          : lower.includes("cake")
+                            ? "🍰"
+                            : "🍛";
+                return (
+                  <div
+                    key={o.id}
+                    className="w-[240px] shrink-0 sm:w-auto sm:shrink rounded-2xl border border-zinc-200 bg-zinc-50 overflow-hidden flex flex-col justify-between shadow-sm hover:border-[#FACC15] transition"
+                  >
+                    <div className="h-28 bg-gradient-to-br from-yellow-100 via-zinc-100 to-amber-100 relative flex items-center justify-center overflow-hidden">
+                      {firstImg ? (
+                        <img src={firstImg} alt={o.restaurant?.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="text-5xl">{dishEmoji}</span>
+                      )}
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#18181B]/90 text-[#FACC15] text-[9px] font-black">
+                        {o.status}
+                      </span>
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-white/95 text-[#18181B] text-[10px] font-black shadow">
+                        ₹{o.totalAmount}
+                      </span>
+                    </div>
+                    <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                      <div className="space-y-0.5">
+                        <div className="font-black text-sm text-[#18181B] truncate">{o.restaurant?.name}</div>
+                        <div className="text-[11px] text-zinc-600 line-clamp-2">{itemsSummary || `Order #${o.orderNumber}`}</div>
+                        <div className="text-[10px] text-zinc-400 font-semibold">
+                          #{o.orderNumber} • {o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ""}
+                        </div>
+                      </div>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={() => handleReorder(o.id)}
+                          className="flex-1 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black"
+                        >
+                          🔁 Reorder
+                        </button>
+                        <button
+                          onClick={() => setTrackingOrderId(o.id)}
+                          className="px-3 py-2 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black shrink-0"
+                          title="Track order live"
+                        >
+                          📍
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       </main>
 

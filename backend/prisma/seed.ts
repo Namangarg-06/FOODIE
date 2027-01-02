@@ -326,17 +326,30 @@ async function main() {
     });
   }
 
-  // Categories
+  // Categories (Exact custom Explore by Craving list — deactivates older items)
+  await prisma.foodCategory.updateMany({ data: { isActive: false } });
   const categories = [
-    { name: "Biryani", slug: "biryani", emoji: "🍚", sortOrder: 1 },
-    { name: "Pizza", slug: "pizza", emoji: "🍕", sortOrder: 2 },
-    { name: "Burgers", slug: "burgers", emoji: "🍔", sortOrder: 3 },
-    { name: "North Indian", slug: "north-indian", emoji: "🍛", sortOrder: 4 },
-    { name: "South Indian", slug: "south-indian", emoji: "🥞", sortOrder: 5 },
-    { name: "Chinese", slug: "chinese", emoji: "🍜", sortOrder: 6 },
-    { name: "Desserts", slug: "desserts", emoji: "🍰", sortOrder: 7 },
-    { name: "Beverages", slug: "beverages", emoji: "🧋", sortOrder: 8 },
-    { name: "Jain Food", slug: "jain-food", emoji: "🌿", sortOrder: 9 },
+    { name: "Pizza", slug: "pizza", emoji: "🍕", sortOrder: 1, isActive: true },
+    { name: "Burger", slug: "burger", emoji: "🍔", sortOrder: 2, isActive: true },
+    { name: "Pasta", slug: "pasta", emoji: "🍝", sortOrder: 3, isActive: true },
+    { name: "Noodles", slug: "noodles", emoji: "🍜", sortOrder: 4, isActive: true },
+    { name: "Sandwich", slug: "sandwich", emoji: "🥪", sortOrder: 5, isActive: true },
+    { name: "Momos", slug: "momos", emoji: "🥟", sortOrder: 6, isActive: true },
+    { name: "Khichdi", slug: "khichdi", emoji: "🍲", sortOrder: 7, isActive: true },
+    { name: "Roll", slug: "roll", emoji: "🌯", sortOrder: 8, isActive: true },
+    { name: "Samosa", slug: "samosa", emoji: "🔺", sortOrder: 9, isActive: true },
+    { name: "Kachori", slug: "kachori", emoji: "🥮", sortOrder: 10, isActive: true },
+    { name: "Poha", slug: "poha", emoji: "🥣", sortOrder: 11, isActive: true },
+    { name: "Biryani", slug: "biryani", emoji: "🍚", sortOrder: 12, isActive: true },
+    { name: "Vada Pav", slug: "vada-pav", emoji: "🥙", sortOrder: 13, isActive: true },
+    { name: "Dosa", slug: "dosa", emoji: "🥞", sortOrder: 14, isActive: true },
+    { name: "Paratha", slug: "paratha", emoji: "🫓", sortOrder: 15, isActive: true },
+    { name: "Manchurian", slug: "manchurian", emoji: "🥘", sortOrder: 16, isActive: true },
+    { name: "Garlic Bread", slug: "garlic-bread", emoji: "🥖", sortOrder: 17, isActive: true },
+    { name: "Cake", slug: "cake", emoji: "🍰", sortOrder: 18, isActive: true },
+    { name: "Sweets", slug: "sweets", emoji: "🍬", sortOrder: 19, isActive: true },
+    { name: "Rasgulla", slug: "rasgulla", emoji: "⚪", sortOrder: 20, isActive: true },
+    { name: "Jain Foods", slug: "jain-foods", emoji: "🌿", sortOrder: 21, isActive: true },
   ];
   for (const cat of categories) {
     await prisma.foodCategory.upsert({
