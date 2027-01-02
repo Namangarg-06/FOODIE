@@ -14,7 +14,7 @@ async function main() {
       ordersEnabled: true,
       bannerMessage: "Welcome to DINE FAST! Use code DINE50 for ₹50 OFF above ₹199.",
       defaultCommission: 0,
-      deliveryFee: 25,
+      deliveryFee: 29,
       platformFee: 0,
       gstPercent: 5,
       riderBaseEarning: 30,

@@ -3,12 +3,12 @@ import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { AuthRequest, requireAuth } from "../middleware/auth";
 import { AppError } from "../middleware/error";
-import { calculateOrderPricing } from "../utils/pricing";
+import { calculateDistanceKm, calculateOrderPricing } from "../utils/pricing";
 
 const router = Router();
 router.use(requireAuth);
 
-async function buildCartResponse(userId: string) {
+async function buildCartResponse(userId: string, addressId?: string) {
   const cart = await prisma.cart.findUnique({
     where: { userId },
     include: {
@@ -19,11 +19,24 @@ async function buildCartResponse(userId: string) {
   if (!cart || cart.items.length === 0) {
     return { cart: null, pricing: null };
   }
-  const config = await prisma.platformConfig.findUnique({ where: { id: "default" } });
-  const coupon = cart.couponCode
-    ? await prisma.coupon.findUnique({ where: { code: cart.couponCode } })
-    : null;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { rewardPoints: true } });
+  const [config, coupon, user, address] = await Promise.all([
+    prisma.platformConfig.findUnique({ where: { id: "default" } }),
+    cart.couponCode ? prisma.coupon.findUnique({ where: { code: cart.couponCode } }) : Promise.resolve(null),
+    prisma.user.findUnique({ where: { id: userId }, select: { rewardPoints: true } }),
+    addressId
+      ? prisma.address.findFirst({ where: { id: addressId, userId } })
+      : prisma.address.findFirst({ where: { userId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] }),
+  ]);
+
+  const distanceKm =
+    cart.restaurant && address
+      ? calculateDistanceKm(
+          Number(cart.restaurant.lat),
+          Number(cart.restaurant.lng),
+          Number(address.lat),
+          Number(address.lng),
+        )
+      : null;
 
   const pricing = calculateOrderPricing({
     items: cart.items.map((ci) => ({
@@ -43,14 +56,15 @@ async function buildCartResponse(userId: string) {
         }
       : null,
     availablePoints: user?.rewardPoints || 0,
+    distanceKm,
     config: {
-      deliveryFee: Number(config?.deliveryFee ?? 25),
-      platformFee: 0, // Zero hidden platform fee (Ownly-style transparent pricing)
+      deliveryFee: Number(config?.deliveryFee ?? 29), // Normal fee above 6 km
+      under6KmFee: 15, // Flat ₹15 under 6 km
+      platformFee: 0, // Zero hidden platform fee
       gstPercent: Number(config?.gstPercent ?? 5),
-      commissionRate: 0, // Zero commission markup (offline menu prices)
+      commissionRate: 0, // Offline menu prices (0% markup)
       riderBaseEarning: Number(config?.riderBaseEarning ?? 30),
       loyaltyPointValue: Number(config?.loyaltyPointValue ?? 0.5),
-      freeDeliveryThreshold: 99,
     },
   });
 
@@ -59,7 +73,8 @@ async function buildCartResponse(userId: string) {
 
 router.get("/", async (req: AuthRequest, res, next) => {
   try {
-    const data = await buildCartResponse(req.user!.id);
+    const addressId = typeof req.query.addressId === "string" ? req.query.addressId : undefined;
+    const data = await buildCartResponse(req.user!.id, addressId);
     res.json({ success: true, data });
   } catch (err) {
     next(err);

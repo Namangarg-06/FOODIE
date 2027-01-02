@@ -23,6 +23,7 @@ export interface PlatformFeeConfig {
   commissionRate: number;
   riderBaseEarning: number;
   loyaltyPointValue: number;
+  under6KmFee?: number;
   freeDeliveryThreshold?: number;
 }
 
@@ -39,8 +40,38 @@ export interface PricingResult {
   restaurantPayable: number;
   riderEarning: number;
   pointsUsed: number;
+  distanceKm?: number | null;
+  under6KmFee?: number;
+  normalDeliveryFee?: number;
   freeDeliveryThreshold?: number;
   amountForFreeDelivery?: number;
+}
+
+export function calculateDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number | null {
+  if (
+    !Number.isFinite(lat1) ||
+    !Number.isFinite(lng1) ||
+    !Number.isFinite(lat2) ||
+    !Number.isFinite(lng2) ||
+    (lat1 === 0 && lng1 === 0) ||
+    (lat2 === 0 && lng2 === 0)
+  ) {
+    return null;
+  }
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return round2(R * c);
 }
 
 export function round2(n: number): number {
@@ -52,6 +83,7 @@ export function calculateOrderPricing(params: {
   coupon?: CouponInput | null;
   requestedPoints?: number;
   availablePoints?: number;
+  distanceKm?: number | null;
   config: PlatformFeeConfig;
 }): PricingResult {
   const itemSubtotal = round2(
@@ -63,7 +95,20 @@ export function calculateOrderPricing(params: {
   );
 
   let couponDiscount = 0;
-  let deliveryFee = itemSubtotal > 0 ? Math.max(0, params.config.deliveryFee) : 0;
+  const normalDeliveryFee = Math.max(0, params.config.deliveryFee);
+  const hasUnder6KmRule = params.config.under6KmFee !== undefined;
+  const distKm = typeof params.distanceKm === "number" && Number.isFinite(params.distanceKm)
+    ? round2(params.distanceKm)
+    : null;
+
+  let deliveryFee = 0;
+  if (itemSubtotal > 0) {
+    if (hasUnder6KmRule && distKm !== null && distKm <= 6) {
+      deliveryFee = Math.max(0, params.config.under6KmFee!);
+    } else {
+      deliveryFee = normalDeliveryFee;
+    }
+  }
   const freeThreshold = params.config.freeDeliveryThreshold;
   if (freeThreshold && freeThreshold > 0 && itemSubtotal >= freeThreshold) {
     deliveryFee = 0;
@@ -118,6 +163,9 @@ export function calculateOrderPricing(params: {
     restaurantPayable,
     riderEarning,
     pointsUsed: maxRedeemPts,
+    distanceKm: distKm,
+    under6KmFee: params.config.under6KmFee,
+    normalDeliveryFee,
     freeDeliveryThreshold: freeThreshold,
     amountForFreeDelivery,
   };

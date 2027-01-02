@@ -4,7 +4,7 @@ import { OrderStatus, PaymentMethod, PaymentStatus, Prisma, RewardTxType } from 
 import { prisma } from "../config/prisma";
 import { AuthRequest, requireAuth } from "../middleware/auth";
 import { AppError } from "../middleware/error";
-import { calculateOrderPricing } from "../utils/pricing";
+import { calculateDistanceKm, calculateOrderPricing } from "../utils/pricing";
 import { generateCode, generateNumericOtp, generateOrderNumber } from "../utils/otp";
 import { emitAdminsEvent, emitOrderEvent, emitRestaurantEvent } from "../utils/socket";
 import { sendPushNotification } from "../config/fcm";
@@ -87,6 +87,13 @@ router.post("/", async (req: AuthRequest, res, next) => {
       }
     }
 
+    const distanceKm = calculateDistanceKm(
+      Number(cart.restaurant.lat),
+      Number(cart.restaurant.lng),
+      Number(address.lat),
+      Number(address.lng),
+    );
+
     const pricing = calculateOrderPricing({
       items: cart.items.map((ci) => ({
         unitPrice: Number(ci.menuItem.discountPrice ?? ci.menuItem.price),
@@ -106,14 +113,15 @@ router.post("/", async (req: AuthRequest, res, next) => {
         : null,
       requestedPoints: body.redeemPoints,
       availablePoints: user.rewardPoints,
+      distanceKm,
       config: {
-        deliveryFee: Number(config?.deliveryFee ?? 25),
-        platformFee: 0, // Zero hidden platform fee (Ownly-style transparent pricing)
+        deliveryFee: Number(config?.deliveryFee ?? 29), // Normal fee above 6 km
+        under6KmFee: 15, // Flat ₹15 under 6 km
+        platformFee: 0, // Zero hidden platform fee
         gstPercent: Number(config?.gstPercent ?? 5),
-        commissionRate: 0, // Zero commission markup (offline menu prices)
+        commissionRate: 0, // Offline menu prices (0% markup)
         riderBaseEarning: Number(config?.riderBaseEarning ?? 30),
         loyaltyPointValue: Number(config?.loyaltyPointValue ?? 0.5),
-        freeDeliveryThreshold: 99,
       },
     });
 

@@ -816,7 +816,7 @@ export default function App() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search restaurants, mess..."
+                  placeholder="Search restaurants, food..."
                   aria-label="Search for restaurant, mess, item or more"
                   className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-[#18181B] focus:outline-none placeholder:text-zinc-500 truncate"
                 />
@@ -1472,7 +1472,23 @@ export default function App() {
                     <button className="px-3 py-1 rounded bg-[#FACC15] text-xs font-black">Save</button>
                   </form>
                 ) : (
-                  <select value={addrId} onChange={(e) => setAddrId(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-xs">
+                  <select
+                    value={addrId}
+                    onChange={async (e) => {
+                      const nextId = e.target.value;
+                      setAddrId(nextId);
+                      if (token && nextId) {
+                        try {
+                          const c = await apiRequest(`/cart?addressId=${encodeURIComponent(nextId)}`);
+                          setCart(c.cart);
+                          setPricing(c.pricing);
+                        } catch {
+                          // Ignore transient cart refresh errors
+                        }
+                      }
+                    }}
+                    className="w-full border rounded-xl px-3 py-2 text-xs"
+                  >
                     <option value="">Select address...</option>
                     {addresses.map((a) => <option key={a.id} value={a.id}>{a.label}: {a.addressLine}</option>)}
                   </select>
@@ -1507,18 +1523,18 @@ export default function App() {
                       <span className="font-black text-emerald-700">₹0 <span className="text-[10px]">FREE</span></span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Delivery Fee {pricing.deliveryFee === 0 ? "(₹99+)" : ""}</span>
+                      <span>
+                        Delivery Fee{" "}
+                        {pricing.distanceKm !== null && pricing.distanceKm !== undefined
+                          ? `(${pricing.distanceKm} km • ${pricing.distanceKm <= 6 ? "under 6 km" : "above 6 km"})`
+                          : "(₹15 ≤ 6 km / ₹" + (pricing.normalDeliveryFee ?? 29) + " above)"}
+                      </span>
                       {pricing.deliveryFee === 0 ? (
                         <span className="font-black text-emerald-700">FREE</span>
                       ) : (
                         <span className="font-bold">₹{pricing.deliveryFee}</span>
                       )}
                     </div>
-                    {Number(pricing.amountForFreeDelivery || 0) > 0 && (
-                      <div className="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-lg px-2 py-1">
-                        Add ₹{pricing.amountForFreeDelivery} more for FREE Delivery!
-                      </div>
-                    )}
                     <div className="flex justify-between text-zinc-600">
                       <span>GST (5%)</span>
                       <span>₹{pricing.taxAmount}</span>
