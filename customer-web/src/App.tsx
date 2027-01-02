@@ -4,6 +4,7 @@ import { API_URL, apiRequest, clearTokens, getAccessToken, setTokens, SOCKET_URL
 import { SplashScreen } from "./components/SplashScreen";
 import { DineFastLogo } from "./components/DineFastLogo";
 import { LiveOrderTracker } from "./components/LiveOrderTracker";
+import { LocationPicker, SelectedLocation } from "./components/LocationPicker";
 
 function venueVisual(venueType?: string, cuisines: string[] = []): { emoji: string; bg: string; label: string } {
   if (venueType === "CAFE") return { emoji: "☕", bg: "from-zinc-200 via-yellow-100 to-amber-100", label: "Cafe" };
@@ -28,8 +29,31 @@ export default function App() {
   const socketRef = useRef<Socket | null>(null);
 
   // Catalog & Filters
-  const [locationInput, setLocationInput] = useState("");
-  const [area, setArea] = useState("ALL");
+  const [locationInput, setLocationInput] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("df_customer_location") || "null");
+      return saved?.title || "";
+    } catch {
+      return "";
+    }
+  });
+  const [locationSubtitle, setLocationSubtitle] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("df_customer_location") || "null");
+      return saved?.subtitle || "";
+    } catch {
+      return "";
+    }
+  });
+  const [area, setArea] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("df_customer_location") || "null");
+      return saved?.area || "ALL";
+    } catch {
+      return "ALL";
+    }
+  });
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedCuisine, setSelectedCuisine] = useState("");
   const [diningSubFilter, setDiningSubFilter] = useState<"ALL" | "RESTAURANT" | "CAFE" | "HOTEL">("ALL");
@@ -203,52 +227,15 @@ export default function App() {
     "Chandigarh", "Surat", "Ujjain",
   ];
 
-  const locationOptions = useMemo(() => {
-    if (cities.length === 0) return fallbackCities;
-    const opts: string[] = [];
-    for (const c of cities) {
-      opts.push(c.name);
-      for (const z of c.zones || []) {
-        opts.push(`${z.name}, ${c.name}`);
-      }
+  const handleSelectLocation = (loc: SelectedLocation) => {
+    setLocationInput(loc.title);
+    setLocationSubtitle(loc.subtitle);
+    setArea(loc.area || "ALL");
+    try {
+      localStorage.setItem("df_customer_location", JSON.stringify(loc));
+    } catch {
+      // Ignore storage quota errors
     }
-    return opts;
-  }, [cities]);
-
-  const handleLocationChange = (val: string) => {
-    setLocationInput(val);
-    const trimmed = val.trim();
-    if (!trimmed) {
-      setArea("ALL");
-      return;
-    }
-    const low = trimmed.toLowerCase();
-    for (const c of cities) {
-      for (const z of c.zones || []) {
-        if (low.includes(String(z.name).toLowerCase())) {
-          setArea(z.name);
-          return;
-        }
-      }
-    }
-    setArea("ALL");
-  };
-
-  const detectGpsLocation = () => {
-    if (!navigator.geolocation) {
-      showToast("GPS not supported on this browser");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(3);
-        const lng = pos.coords.longitude.toFixed(3);
-        setLocationInput(`GPS (${lat}, ${lng})`);
-        setArea("ALL");
-        showToast("GPS location captured — pick your city/zone to filter.");
-      },
-      () => showToast("Allow location permission or type your city/area manually"),
-    );
   };
 
   const matchesSearch = (r: any) => {
@@ -733,28 +720,26 @@ export default function App() {
             <DineFastLogo size={36} subtitle="Food at Your Doorstep" />
           </div>
 
-          {/* Mobile: Very-Top Location Header (Swiggy / Ownly style — right at top left!) */}
-          <div className="sm:hidden flex items-center gap-1.5 min-w-0 flex-1 py-1">
-            <button onClick={detectGpsLocation} title="Detect GPS location" className="h-8 w-8 rounded-full bg-[#18181B] text-[#FACC15] flex items-center justify-center text-sm shrink-0 shadow-sm">
+          {/* Mobile: Very-Top Swiggy-Style Clickable Location Header */}
+          <button
+            onClick={() => setShowLocationPicker(true)}
+            className="sm:hidden flex items-center gap-2 min-w-0 flex-1 py-1 text-left"
+          >
+            <span className="h-8 w-8 rounded-full bg-[#18181B] text-[#FACC15] flex items-center justify-center text-sm shrink-0 shadow-sm">
               📍
-            </button>
-            <div className="min-w-0 flex-1 text-left leading-tight">
-              <div className="flex items-center gap-0.5 min-w-0">
-                <input
-                  list="india-locations"
-                  value={locationInput}
-                  onChange={(e) => handleLocationChange(e.target.value)}
-                  placeholder="Enter your location"
-                  aria-label="Enter your delivery location"
-                  className="w-full min-w-0 bg-transparent text-sm font-black text-[#18181B] focus:outline-none placeholder:text-[#18181B] truncate"
-                />
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="flex items-center gap-1 min-w-0">
+                <span className="text-sm font-black text-[#18181B] truncate">
+                  {locationInput || "Enter your location"}
+                </span>
                 <span className="text-[#18181B] text-base font-black shrink-0">›</span>
               </div>
-              <div className="text-[10px] font-bold text-zinc-800/80 truncate">
-                {locationInput ? "Tap pin for GPS • DINE FAST" : "Set delivery address • DINE FAST"}
+              <div className="text-[10px] font-bold text-zinc-800/85 truncate">
+                {locationSubtitle || "Tap to use GPS or choose area"}
               </div>
             </div>
-          </div>
+          </button>
 
           <nav className="flex items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-extrabold shrink-0">
             <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="hidden sm:inline px-3 py-2 rounded-xl bg-white/80 hover:bg-white shadow-sm">
@@ -838,22 +823,23 @@ export default function App() {
           {/* Desktop: Location + Search side-by-side | Mobile: Full-width Search below tabs (Location is on TOP) */}
           <div className="max-w-3xl mx-auto space-y-1.5 sm:space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-[310px_1fr] gap-1.5 sm:gap-3">
-              <div className="hidden sm:flex bg-white rounded-2xl px-4 h-14 items-center gap-2.5 shadow-lg border-2 border-zinc-900/10 min-w-0">
-                <button onClick={detectGpsLocation} title="Detect GPS location" className="text-lg shrink-0">📍</button>
-                <input
-                  list="india-locations"
-                  value={locationInput}
-                  onChange={(e) => handleLocationChange(e.target.value)}
-                  placeholder="Enter your location"
-                  aria-label="Enter your delivery location"
-                  className="w-full min-w-0 bg-transparent text-sm font-bold text-[#18181B] focus:outline-none placeholder:text-zinc-600 placeholder:font-semibold truncate"
-                />
-              </div>
-              <datalist id="india-locations">
-                {locationOptions.map((opt) => (
-                  <option key={opt} value={opt} />
-                ))}
-              </datalist>
+              <button
+                onClick={() => setShowLocationPicker(true)}
+                className="hidden sm:flex bg-white rounded-2xl px-4 h-14 items-center justify-between gap-2.5 shadow-lg border-2 border-zinc-900/10 hover:border-[#18181B] min-w-0 text-left transition"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-lg shrink-0">📍</span>
+                  <div className="min-w-0 leading-tight">
+                    <div className="text-sm font-extrabold text-[#18181B] truncate">
+                      {locationInput || "Enter your location"}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 font-semibold truncate">
+                      {locationSubtitle || "Use GPS or search area"}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-zinc-500 text-sm shrink-0">▾</span>
+              </button>
               <div className="bg-white rounded-xl sm:rounded-2xl px-2 sm:px-4 h-10 sm:h-14 flex items-center gap-1 sm:gap-2 shadow-md sm:shadow-lg border border-zinc-900/10 sm:border-2 min-w-0">
                 <span className="text-zinc-600 text-xs sm:text-base shrink-0">🔍</span>
                 <input
@@ -1170,8 +1156,7 @@ export default function App() {
                 <button
                   key={cityName}
                   onClick={() => {
-                    setLocationInput(cityName);
-                    setArea("ALL");
+                    handleSelectLocation({ title: cityName, subtitle: `${cityName}, India`, area: "ALL" });
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-[#FACC15] hover:text-[#18181B] text-zinc-300 text-[11px] font-bold transition"
@@ -1617,6 +1602,17 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Swiggy-Style Live GPS & India Area Location Picker Sheet */}
+      <LocationPicker
+        open={showLocationPicker}
+        onClose={() => setShowLocationPicker(false)}
+        cities={cities}
+        fallbackCities={fallbackCities}
+        addresses={addresses}
+        onSelect={handleSelectLocation}
+        onNotify={showToast}
+      />
 
       {/* Live Order Tracking Map & Timeline Modal */}
       {trackingOrderId && (
