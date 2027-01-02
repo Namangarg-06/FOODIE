@@ -115,7 +115,9 @@ export default function App() {
     try {
       const h = await fetch(`${API_URL}/health`);
       if (!h.ok) {
+        const body = await h.json().catch(() => ({}));
         setHealthState("DB_OFF");
+        setHomeError(body?.error || "");
         setLoadingHome(false);
         return;
       }
@@ -168,7 +170,7 @@ export default function App() {
   }, [area]);
 
   useEffect(() => {
-    if (healthState !== "API_OFF") return;
+    if (healthState !== "API_OFF" && healthState !== "DB_OFF") return;
     const t = window.setInterval(() => {
       loadHome();
     }, 5000);
@@ -869,9 +871,11 @@ export default function App() {
           <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-bold text-amber-900 flex flex-wrap items-center justify-between gap-2">
             <span>
               {healthState === "DB_OFF"
-                ? "Database waking up or offline — wait a moment or run SETUP_DATABASE.bat."
+                ? typeof window !== "undefined" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1"
+                  ? "Server waking up (free tier takes ~20–40s) — auto-retrying..."
+                  : `Database waking up or offline — auto-retrying...${homeError ? ` (${homeError})` : ""}`
                 : healthState === "API_OFF"
-                  ? "Backend API (port 5000) is starting or offline — run START_DINEFAST.bat."
+                  ? "Backend API (port 5000) is starting or offline — auto-retrying..."
                   : `Backend connected, lekin catalog error aaya: ${homeError}`}
             </span>
             <button onClick={loadHome} className="px-3 py-1.5 rounded-xl bg-[#18181B] text-[#FACC15] text-[11px] font-black">
