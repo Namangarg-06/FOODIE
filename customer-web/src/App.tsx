@@ -27,6 +27,7 @@ export default function App() {
   const diningRef = useRef<HTMLElement>(null);
   const tiffinRef = useRef<HTMLElement>(null);
   const dineoutRef = useRef<HTMLElement>(null);
+  const reorderRef = useRef<HTMLElement>(null);
   const socketRef = useRef<Socket | null>(null);
 
   // Catalog & Filters
@@ -127,6 +128,8 @@ export default function App() {
   const [checkoutErr, setCheckoutErr] = useState("");
 
   const [showOrders, setShowOrders] = useState(false);
+  const [showReorder, setShowReorder] = useState(false);
+  const [bottomTab, setBottomTab] = useState<"HOME" | "DINEOUT" | "MESS" | "ORDERS" | "REORDER">("HOME");
   const [showProfile, setShowProfile] = useState(false);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
@@ -806,6 +809,9 @@ export default function App() {
           </button>
 
           <nav className="flex items-center gap-1.5 sm:gap-3 text-[11px] sm:text-xs font-extrabold shrink-0">
+            <button onClick={() => setShowReorder(true)} className="hidden sm:inline px-3 py-2 rounded-xl bg-white/80 hover:bg-white shadow-sm">
+              🔁 Reorder
+            </button>
             <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="hidden sm:inline px-3 py-2 rounded-xl bg-white/80 hover:bg-white shadow-sm">
               Orders ({orders.length})
             </button>
@@ -1232,7 +1238,7 @@ export default function App() {
         </section>
 
         {/* SECTION D: DEDICATED REORDER PAST MEALS (Bottom Section with Visual Order Cards!) */}
-        <section className="space-y-3 sm:space-y-5 bg-white border border-zinc-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-sm">
+        <section ref={reorderRef} className="space-y-3 sm:space-y-5 bg-white border border-zinc-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm sm:text-2xl font-black text-[#18181B]">🔁 Reorder Past Meals</h2>
@@ -1363,22 +1369,90 @@ export default function App() {
         </div>
       </footer>
 
-      {/* iOS / Android Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-zinc-200 px-2 pt-2 safe-pb grid grid-cols-5 text-[10px] font-bold text-zinc-600">
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex flex-col items-center gap-0.5 py-1 text-[#18181B]">
-          <span className="text-lg">🏠</span>Home
+      {/* Floating Mini Cart Bar above Bottom Nav (mobile, only when items in cart) */}
+      {cartCount > 0 && !showCart && !showReorder && !showProfile && !showLocationPicker && (
+        <div className="md:hidden fixed bottom-[70px] inset-x-3 z-30">
+          <button
+            onClick={() => setShowCart(true)}
+            className="w-full rounded-2xl bg-[#18181B] text-white px-4 py-2.5 shadow-2xl border border-[#FACC15]/40 flex items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="h-7 w-7 rounded-xl bg-[#FACC15] text-[#18181B] font-black text-xs flex items-center justify-center shrink-0">
+                {cartCount}
+              </span>
+              <div className="text-left leading-tight min-w-0">
+                <div className="text-xs font-black text-[#FACC15] truncate">
+                  {cartCount} {cartCount === 1 ? "item" : "items"} • ₹{pricing?.totalAmount ?? 0}
+                </div>
+                <div className="text-[10px] text-zinc-300 truncate">Tap to view cart &amp; checkout</div>
+              </div>
+            </div>
+            <span className="text-xs font-black text-[#FACC15] shrink-0">View Cart →</span>
+          </button>
+        </div>
+      )}
+
+      {/* iOS / Android Mobile Bottom Navigation (Swiggy-style with dedicated Reorder tab on right) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-zinc-200 px-1 pt-1.5 safe-pb grid grid-cols-5 text-[10px] font-bold text-zinc-500 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <button
+          onClick={() => {
+            setBottomTab("HOME");
+            setShowReorder(false);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className={`relative flex flex-col items-center gap-0.5 py-1 transition ${bottomTab === "HOME" && !showReorder ? "text-[#18181B] font-black" : ""}`}
+        >
+          {bottomTab === "HOME" && !showReorder && <span className="absolute -top-1.5 h-1 w-8 rounded-full bg-[#FACC15]" />}
+          <span className="text-lg leading-none">🏠</span>
+          <span>Food</span>
         </button>
-        <button onClick={() => dineoutRef.current?.scrollIntoView({ behavior: "smooth" })} className="flex flex-col items-center gap-0.5 py-1">
-          <span className="text-lg">🍽️</span>Dineout
+        <button
+          onClick={() => {
+            setBottomTab("DINEOUT");
+            setShowReorder(false);
+            dineoutRef.current?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className={`relative flex flex-col items-center gap-0.5 py-1 transition ${bottomTab === "DINEOUT" && !showReorder ? "text-[#18181B] font-black" : ""}`}
+        >
+          {bottomTab === "DINEOUT" && !showReorder && <span className="absolute -top-1.5 h-1 w-8 rounded-full bg-[#FACC15]" />}
+          <span className="text-lg leading-none">🍽️</span>
+          <span>Dineout</span>
         </button>
-        <button onClick={() => tiffinRef.current?.scrollIntoView({ behavior: "smooth" })} className="flex flex-col items-center gap-0.5 py-1">
-          <span className="text-lg">🍱</span>Mess
+        <button
+          onClick={() => {
+            setBottomTab("MESS");
+            setShowReorder(false);
+            tiffinRef.current?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className={`relative flex flex-col items-center gap-0.5 py-1 transition ${bottomTab === "MESS" && !showReorder ? "text-[#18181B] font-black" : ""}`}
+        >
+          {bottomTab === "MESS" && !showReorder && <span className="absolute -top-1.5 h-1 w-8 rounded-full bg-[#FACC15]" />}
+          <span className="text-lg leading-none">🍱</span>
+          <span>Mess</span>
         </button>
-        <button onClick={() => (token ? setShowOrders(true) : setShowAuth(true))} className="flex flex-col items-center gap-0.5 py-1">
-          <span className="text-lg">📦</span>Orders
+        <button
+          onClick={() => {
+            setBottomTab("ORDERS");
+            setShowReorder(false);
+            if (token) setShowOrders(true);
+            else setShowAuth(true);
+          }}
+          className={`relative flex flex-col items-center gap-0.5 py-1 transition ${bottomTab === "ORDERS" && !showReorder ? "text-[#18181B] font-black" : ""}`}
+        >
+          {bottomTab === "ORDERS" && !showReorder && <span className="absolute -top-1.5 h-1 w-8 rounded-full bg-[#FACC15]" />}
+          <span className="text-lg leading-none">📦</span>
+          <span>Orders</span>
         </button>
-        <button onClick={() => (token ? setShowCart(true) : setShowAuth(true))} className="flex flex-col items-center gap-0.5 py-1">
-          <span className="text-lg">🛒</span>Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+        <button
+          onClick={() => {
+            setBottomTab("REORDER");
+            setShowReorder(true);
+          }}
+          className={`relative flex flex-col items-center gap-0.5 py-1 transition ${showReorder || bottomTab === "REORDER" ? "text-[#18181B] font-black" : ""}`}
+        >
+          {(showReorder || bottomTab === "REORDER") && <span className="absolute -top-1.5 h-1 w-8 rounded-full bg-[#FACC15]" />}
+          <span className="text-lg leading-none">🔁</span>
+          <span>Reorder</span>
         </button>
       </nav>
 
@@ -1770,6 +1844,151 @@ export default function App() {
                 <button onClick={() => toggleSubPause(s.id)} className="px-3 py-1 rounded-lg bg-[#18181B] text-[#FACC15] font-bold">{s.status === "ACTIVE" ? "Pause Plan" : "Resume Plan"}</button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Reorder Past Meals Screen (Opened from Bottom Reorder Tab / Header) */}
+      {showReorder && (
+        <div className="fixed inset-0 bg-zinc-100 z-[25] flex flex-col">
+          <div className="bg-gradient-to-r from-[#FACC15] to-[#EAB308] border-b border-zinc-200 px-4 safe-pt py-3 flex items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                onClick={() => {
+                  setShowReorder(false);
+                  setBottomTab("HOME");
+                }}
+                className="h-9 w-9 rounded-full bg-white/95 text-[#18181B] flex items-center justify-center font-black shadow-sm shrink-0"
+                aria-label="Back to home"
+              >
+                ←
+              </button>
+              <div className="leading-tight min-w-0">
+                <h2 className="text-base sm:text-lg font-black text-[#18181B] truncate">🔁 Reorder Past Meals</h2>
+                <p className="text-[11px] font-semibold text-zinc-800/80 truncate">Order your favourite meals again in 1 tap</p>
+              </div>
+            </div>
+            {token && orders.length > 0 && (
+              <span className="px-2.5 py-1 rounded-full bg-[#18181B] text-[#FACC15] text-[10px] font-black shrink-0">
+                {orders.length} Orders
+              </span>
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-3 sm:px-6 pt-4 pb-24 max-w-4xl w-full mx-auto space-y-3">
+            {!token ? (
+              <div className="bg-white rounded-3xl border border-zinc-200 p-8 text-center space-y-3 shadow-sm mt-6">
+                <div className="text-5xl">🍽️</div>
+                <div className="font-black text-base text-[#18181B]">Sign in to reorder your past meals</div>
+                <p className="text-xs text-zinc-500 max-w-xs mx-auto">
+                  Your previous orders, photos &amp; favourite restaurants will show up right here for instant 1-tap reorder.
+                </p>
+                <button
+                  onClick={() => {
+                    setShowReorder(false);
+                    setShowAuth(true);
+                  }}
+                  className="px-6 py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black"
+                >
+                  Sign in →
+                </button>
+              </div>
+            ) : orders.length === 0 ? (
+              <div className="bg-white rounded-3xl border border-zinc-200 p-8 text-center space-y-3 shadow-sm mt-6">
+                <div className="text-5xl">🥡</div>
+                <div className="font-black text-base text-[#18181B]">No past orders yet</div>
+                <p className="text-xs text-zinc-500 max-w-xs mx-auto">
+                  Place your first meal order and it will automatically appear here for fast 1-tap reordering.
+                </p>
+                <button
+                  onClick={() => {
+                    setShowReorder(false);
+                    setBottomTab("HOME");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="px-6 py-2.5 rounded-xl bg-[#FACC15] text-[#18181B] text-xs font-black"
+                >
+                  Explore Food →
+                </button>
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-3.5">
+                {orders.map((o) => {
+                  const itemsSummary = (o.items || [])
+                    .map((it: any) => `${it.quantity}× ${it.nameSnapshot || it.itemName || "Item"}`)
+                    .join(", ");
+                  const firstImg = o.restaurant?.imageUrl || "";
+                  const lower = `${itemsSummary} ${o.restaurant?.name || ""}`.toLowerCase();
+                  const dishEmoji = lower.includes("pizza")
+                    ? "🍕"
+                    : lower.includes("biryani")
+                      ? "🍚"
+                      : lower.includes("burger")
+                        ? "🍔"
+                        : lower.includes("coffee")
+                          ? "☕"
+                          : lower.includes("thali") || lower.includes("tiffin")
+                            ? "🍱"
+                            : lower.includes("cake")
+                              ? "🍰"
+                              : lower.includes("dosa")
+                                ? "🥞"
+                                : lower.includes("noodles")
+                                  ? "🍜"
+                                  : "🍛";
+                  return (
+                    <div
+                      key={o.id}
+                      className="bg-white rounded-3xl border border-zinc-200 overflow-hidden shadow-sm flex flex-col justify-between hover:border-[#FACC15] transition"
+                    >
+                      <div className="h-32 bg-gradient-to-br from-yellow-100 via-zinc-100 to-amber-100 relative flex items-center justify-center overflow-hidden">
+                        {firstImg ? (
+                          <img src={firstImg} alt={o.restaurant?.name} className="h-full w-full object-cover" />
+                        ) : (
+                          <span className="text-5xl">{dishEmoji}</span>
+                        )}
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#18181B]/90 text-[#FACC15] text-[10px] font-black">
+                          {o.status}
+                        </span>
+                        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-lg bg-white/95 text-[#18181B] text-xs font-black shadow">
+                          ₹{o.totalAmount}
+                        </span>
+                      </div>
+                      <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          <div className="font-black text-sm text-[#18181B] truncate">{o.restaurant?.name}</div>
+                          <div className="text-xs text-zinc-600 line-clamp-2">{itemsSummary || `Order #${o.orderNumber}`}</div>
+                          <div className="text-[10px] text-zinc-400 font-semibold">
+                            #{o.orderNumber} • {o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ""}
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              setShowReorder(false);
+                              handleReorder(o.id);
+                            }}
+                            className="flex-1 py-2.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-xs font-black"
+                          >
+                            🔁 Reorder Meal
+                          </button>
+                          <button
+                            onClick={() => {
+                              setShowReorder(false);
+                              setTrackingOrderId(o.id);
+                            }}
+                            className="px-3.5 py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] text-xs font-black shrink-0"
+                            title="Track order live"
+                          >
+                            📍 Track
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
