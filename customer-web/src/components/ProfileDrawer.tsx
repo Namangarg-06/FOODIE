@@ -260,16 +260,15 @@ export function ProfileDrawer({
               <Row icon="⏻" label="Log out" danger onClick={() => { onClose(); onLogout(); }} />
             </SectionCard>
 
-            {/* Separate Reorder Past Meals Card at the very bottom of Profile */}
+            {/* Separate Reorder Past Meals Card at the very bottom of Profile (shows 2-3 meals directly, then View all) */}
             <SectionCard title="Reorder past meals">
-              <Row icon="🔁" label="View all past meals & reorder" badge={orders.length} onClick={() => setSubView("REORDER")} />
               {orders.length === 0 ? (
-                <div className="px-4 py-4 text-xs text-zinc-500 text-center">
+                <div className="px-4 py-5 text-xs text-zinc-500 text-center">
                   No past orders yet — your meals will appear here for 1-tap reorder!
                 </div>
               ) : (
-                <div className="px-4 py-3 flex gap-2.5 overflow-x-auto no-scrollbar">
-                  {orders.slice(0, 6).map((o) => {
+                <>
+                  {orders.slice(0, 3).map((o) => {
                     const itemsSummary = (o.items || [])
                       .map((it: any) => `${it.quantity}× ${it.nameSnapshot || it.itemName || "Item"}`)
                       .join(", ");
@@ -288,34 +287,40 @@ export function ProfileDrawer({
                                 ? "🍰"
                                 : "🍛";
                     return (
-                      <div
-                        key={o.id}
-                        className="w-40 shrink-0 rounded-2xl border border-zinc-200 bg-zinc-50 overflow-hidden flex flex-col justify-between"
-                      >
-                        <div className="h-20 bg-gradient-to-br from-yellow-100 via-zinc-100 to-amber-100 relative flex items-center justify-center overflow-hidden">
+                      <div key={o.id} className="px-4 py-3 flex items-center gap-3">
+                        <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-yellow-100 via-zinc-100 to-amber-100 border border-zinc-200 flex items-center justify-center overflow-hidden shrink-0">
                           {o.restaurant?.imageUrl ? (
                             <img src={o.restaurant.imageUrl} alt={o.restaurant?.name} className="h-full w-full object-cover" />
                           ) : (
-                            <span className="text-3xl">{dishEmoji}</span>
+                            <span className="text-2xl">{dishEmoji}</span>
                           )}
-                          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-white/95 text-[#18181B] text-[9px] font-black shadow">
-                            ₹{o.totalAmount}
-                          </span>
                         </div>
-                        <div className="p-2 space-y-1.5">
-                          <div className="text-[11px] font-black text-[#18181B] truncate">{o.restaurant?.name}</div>
-                          <div className="text-[9px] text-zinc-500 line-clamp-1">{itemsSummary || `#${o.orderNumber}`}</div>
-                          <button
-                            onClick={() => { onClose(); onReorder(o.id); }}
-                            className="w-full py-1 rounded-lg bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-[10px] font-black"
-                          >
-                            🔁 Reorder
-                          </button>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="text-[13px] font-black text-[#18181B] truncate">{o.restaurant?.name}</div>
+                          <div className="text-[11px] text-zinc-600 line-clamp-1">{itemsSummary || `Order #${o.orderNumber}`}</div>
+                          <div className="text-[10px] font-bold text-zinc-400">
+                            ₹{o.totalAmount} • {o.status}{o.createdAt ? ` • ${new Date(o.createdAt).toLocaleDateString()}` : ""}
+                          </div>
                         </div>
+                        <button
+                          onClick={() => { onClose(); onReorder(o.id); }}
+                          className="px-3 py-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#18181B] text-[11px] font-black shrink-0"
+                        >
+                          🔁 Reorder
+                        </button>
                       </div>
                     );
                   })}
-                </div>
+                  <button
+                    onClick={() => setSubView("REORDER")}
+                    className="w-full px-4 py-3 flex items-center justify-center gap-1.5 text-xs font-black text-[#18181B] bg-zinc-50 hover:bg-yellow-50 transition"
+                  >
+                    <span>
+                      {orders.length > 3 ? `View all ${orders.length} past meals` : "View all past meals"}
+                    </span>
+                    <span className="text-base leading-none">›</span>
+                  </button>
+                </>
               )}
             </SectionCard>
 
