@@ -59,9 +59,6 @@ router.post("/otp/verify", async (req, res, next) => {
     await prisma.otpCode.update({ where: { id: otp.id }, data: { consumed: true } });
 
     let user = await prisma.user.findUnique({ where: { phone: body.phone } });
-    if (user && !user.isActive) {
-      throw new AppError("Account suspended by DINE FAST admin", 403);
-    }
     if (!user) {
       let referredById: string | undefined;
       if (body.referralCode) {
@@ -214,32 +211,6 @@ router.post("/refresh", async (req, res, next) => {
   }
 });
 
-router.post("/change-password", requireAuth, async (req: AuthRequest, res, next) => {
-  try {
-    const body = z
-      .object({
-        currentPassword: z.string().min(1),
-        newPassword: z.string().min(8).max(64),
-      })
-      .parse(req.body);
-    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
-    if (!user || !user.passwordHash) throw new AppError("Account does not use password login", 400);
-    const ok = await bcrypt.compare(body.currentPassword, user.passwordHash);
-    if (!ok) throw new AppError("Current password is incorrect", 401);
-    const passwordHash = await bcrypt.hash(body.newPassword, 10);
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-      prisma.refreshToken.updateMany({ where: { userId: user.id }, data: { revoked: true } }),
-      prisma.auditLog.create({
-        data: { actorId: user.id, action: "CHANGE_PASSWORD", entity: "user", entityId: user.id },
-      }),
-    ]);
-    res.json({ success: true, message: "Password updated. All other sessions have been signed out." });
-  } catch (err) {
-    next(err);
-  }
-});
-
 router.post("/logout", requireAuth, async (req: AuthRequest, res, next) => {
   try {
     const refreshToken = req.body?.refreshToken;
@@ -271,6 +242,37 @@ router.get("/me", requireAuth, async (req: AuthRequest, res, next) => {
       },
     });
     res.json({ success: true, data: user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/me", requireAuth, async (req: AuthRequest, res, next) => {
+  try {
+    const body = z
+      .object({
+        name: z.string().trim().min(2).max(80).optional(),
+        email: z.string().trim().email().optional().or(z.literal("")),
+      })
+      .parse(req.body);
+    const updated = await prisma.user.update({
+      where: { id: req.user!.id },
+      data: {
+        ...(body.name ? { name: body.name } : {}),
+        ...(body.email !== undefined ? { email: body.email || null } : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        role: true,
+        referralCode: true,
+        rewardPoints: true,
+        staffPerm: true,
+      },
+    });
+    res.json({ success: true, data: updated });
   } catch (err) {
     next(err);
   }

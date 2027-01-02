@@ -96,7 +96,9 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"OTP" | "PASSWORD">("OTP");
   const [phone, setPhone] = useState("+919999000004");
+  const [authName, setAuthName] = useState("");
   const [otp, setOtp] = useState("");
+  const [dpUrl, setDpUrl] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [sandboxOtp, setSandboxOtp] = useState("");
   const [email, setEmail] = useState("customer@dinefast.in");
@@ -178,6 +180,13 @@ export default function App() {
         apiRequest("/subscriptions/mine"),
       ]);
       setUser(me);
+      if (me?.id) {
+        try {
+          setDpUrl(localStorage.getItem(`df_user_dp_${me.id}`) || "");
+        } catch {
+          setDpUrl("");
+        }
+      }
       setCart(cartData.cart);
       setPricing(cartData.pricing);
       setAddresses(addrList || []);
@@ -608,12 +617,42 @@ export default function App() {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const data = await apiRequest("/auth/otp/verify", { method: "POST", body: JSON.stringify({ phone, code: otp }) });
+      const data = await apiRequest("/auth/otp/verify", {
+        method: "POST",
+        body: JSON.stringify({
+          phone,
+          code: otp,
+          ...(authName.trim().length >= 2 ? { name: authName.trim() } : {}),
+        }),
+      });
       setTokens(data.accessToken, data.refreshToken);
       setToken(data.accessToken);
       setShowAuth(false);
     } catch (err: any) {
       setAuthErr(err.message);
+    }
+  };
+
+  const handleReorder = async (orderId: string) => {
+    try {
+      await apiRequest(`/orders/${orderId}/reorder`, { method: "POST" });
+      await loadCustomerState();
+      setShowOrders(false);
+      setShowCart(true);
+      showToast("Items restored to cart!");
+    } catch (err: any) {
+      showToast(err?.message || "Could not reorder items.");
+    }
+  };
+
+  const handleDpChange = (nextUrl: string) => {
+    setDpUrl(nextUrl);
+    if (!user?.id) return;
+    try {
+      if (nextUrl) localStorage.setItem(`df_user_dp_${user.id}`, nextUrl);
+      else localStorage.removeItem(`df_user_dp_${user.id}`);
+    } catch {
+      // Ignore storage quota errors
     }
   };
 
@@ -755,14 +794,18 @@ export default function App() {
                 onClick={() => setShowProfile(true)}
                 title={user.name || "My Account"}
                 aria-label="Open profile menu"
-                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#18181B] text-[#FACC15] border-2 border-white shadow-md flex items-center justify-center font-black text-xs sm:text-sm hover:scale-105 transition"
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#18181B] text-[#FACC15] border-2 border-white shadow-md flex items-center justify-center font-black text-xs sm:text-sm hover:scale-105 transition overflow-hidden"
               >
-                {String(user.name || "U")
-                  .trim()
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((p: string) => p[0]?.toUpperCase() || "")
-                  .join("") || "U"}
+                {dpUrl ? (
+                  <img src={dpUrl} alt={user.name || "Profile"} className="h-full w-full object-cover" />
+                ) : (
+                  String(user.name || "U")
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((p: string) => p[0]?.toUpperCase() || "")
+                    .join("") || "U"
+                )}
               </button>
             ) : (
               <button onClick={() => setShowAuth(true)} className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#18181B] text-[#FACC15] min-h-[34px] sm:min-h-[40px]">
@@ -1450,7 +1493,13 @@ export default function App() {
                 {!otpSent ? <button type="button" onClick={handleSendOtp} className="w-full py-2.5 rounded-xl bg-[#FACC15] font-black text-sm">Send OTP</button> : (
                   <>
                     {sandboxOtp && <div className="text-xs font-bold bg-yellow-100 rounded-xl p-2">Dev OTP: {sandboxOtp}</div>}
-                    <input value={otp} onChange={(e) => setOtp(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm" />
+                    <input
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      placeholder="Your Name (for first-time sign in)"
+                      className="w-full border rounded-xl px-3 py-2 text-sm"
+                    />
+                    <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="4-Digit OTP" className="w-full border rounded-xl px-3 py-2 text-sm font-mono tracking-widest" />
                     <button className="w-full py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] font-black text-sm">Verify &amp; Login</button>
                   </>
                 )}
@@ -1600,14 +1649,22 @@ export default function App() {
             {orders.length === 0 ? <p className="text-xs text-zinc-500 text-center py-6">No orders yet.</p> : orders.map((o) => (
               <div key={o.id} className="border rounded-2xl p-4 text-xs space-y-2">
                 <div className="flex justify-between font-black"><span>{o.restaurant?.name} #{o.orderNumber}</span><span className="px-2 py-0.5 rounded bg-yellow-100">{o.status}</span></div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>Total ₹{o.totalAmount} • OTP: <strong className="font-mono">{o.deliveryOtp}</strong></span>
-                  <button
-                    onClick={() => setTrackingOrderId(o.id)}
-                    className="px-3 py-1.5 rounded-xl bg-[#18181B] text-[#FACC15] text-[11px] font-black shrink-0"
-                  >
-                    📍 Track Live
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleReorder(o.id)}
+                      className="px-3 py-1.5 rounded-xl bg-[#FACC15] text-[#18181B] text-[11px] font-black shrink-0"
+                    >
+                      🔁 Reorder
+                    </button>
+                    <button
+                      onClick={() => setTrackingOrderId(o.id)}
+                      className="px-3 py-1.5 rounded-xl bg-[#18181B] text-[#FACC15] text-[11px] font-black shrink-0"
+                    >
+                      📍 Track Live
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -1615,23 +1672,30 @@ export default function App() {
         </div>
       )}
 
-      {/* Swiggy / Zomato-Style Profile Drawer */}
+      {/* Full-Page Original DINE FAST Profile Screen (Food Delivery, Dining, Reorder, Payments, Edit Profile + DP) */}
       <ProfileDrawer
         open={showProfile}
         onClose={() => setShowProfile(false)}
         user={user}
-        ordersCount={orders.length}
+        dpUrl={dpUrl}
+        onDpChange={handleDpChange}
+        orders={orders}
         subsCount={mySubs.length}
         addressesCount={addresses.length}
         favCount={favIds.length}
         coupons={coupons}
+        payMethod={payMethod}
+        onPayMethodChange={setPayMethod}
         onOpenOrders={() => setShowOrders(true)}
         onOpenSubs={() => setShowMySubs(true)}
         onOpenAddresses={() => setShowLocationPicker(true)}
+        onReorder={handleReorder}
+        onUserUpdated={(u) => setUser(u)}
         onNotify={showToast}
         onLogout={() => {
           clearTokens();
           setToken(null);
+          setDpUrl("");
           showToast("Logged out successfully");
         }}
       />
