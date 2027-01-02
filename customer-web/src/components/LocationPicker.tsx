@@ -10,6 +10,7 @@ export interface SelectedLocation {
   lat?: number;
   lng?: number;
   addressId?: string;
+  label?: string;
 }
 
 interface NominatimItem {
@@ -40,16 +41,20 @@ function loadRecent(): SelectedLocation[] {
   }
 }
 
+function writeRecent(list: SelectedLocation[]) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function saveRecent(loc: SelectedLocation): SelectedLocation[] {
   const prev = loadRecent().filter(
     (r) => r.title.toLowerCase() !== loc.title.toLowerCase() || r.subtitle !== loc.subtitle,
   );
   const next = [loc, ...prev].slice(0, 6);
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage errors
-  }
+  writeRecent(next);
   return next;
 }
 
@@ -87,6 +92,7 @@ export function LocationPicker({
   cities,
   addresses,
   token,
+  user,
   initialLat,
   initialLng,
   onSelect,
@@ -99,6 +105,7 @@ export function LocationPicker({
   fallbackCities: string[];
   addresses: any[];
   token: string | null;
+  user?: { name?: string; phone?: string } | null;
   initialLat?: number;
   initialLng?: number;
   onSelect: (loc: SelectedLocation) => void;
@@ -120,25 +127,36 @@ export function LocationPicker({
   const [pinPincode, setPinPincode] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
-  // Search box (shared in LIST & MAP)
+  // Search box (LIST & MAP)
   const [search, setSearch] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<NominatimItem[]>([]);
   const [recent, setRecent] = useState<SelectedLocation[]>(() => loadRecent());
 
-  // 3-dot menu for saved addresses
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  // 3-dot menus (for both saved addresses & recent searches)
+  const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Step 3: Swiggy-style address form
-  const [flatNo, setFlatNo] = useState("");
-  const [landmark, setLandmark] = useState("");
+  // Step 3: Swiggy-style Complete Address Form
+  const [houseNo, setHouseNo] = useState("");
+  const [floor, setFloor] = useState("");
+  const [buildingStreet, setBuildingStreet] = useState("");
+  const [receiverName, setReceiverName] = useState("");
+  const [receiverPhone, setReceiverPhone] = useState("");
   const [label, setLabel] = useState<"Home" | "Work" | "Other">("Home");
+
+  // Photos & Instructions
+  const [showPhotoMenu, setShowPhotoMenu] = useState(false);
+  const [doorPhoto, setDoorPhoto] = useState<string>("");
+  const [showInstructionsBox, setShowInstructionsBox] = useState(false);
+  const [reachInstructions, setReachInstructions] = useState("");
   const [saving, setSaving] = useState(false);
 
   const mapDivRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const revTimerRef = useRef<number | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const addRecentAndSelect = (loc: SelectedLocation) => {
     setRecent(saveRecent(loc));
@@ -175,9 +193,7 @@ export function LocationPicker({
   const flyToLocation = (lat: number, lng: number) => {
     setPinLat(lat);
     setPinLng(lng);
-    if (mapRef.current) {
-      mapRef.current.setView([lat, lng], 16, { animate: true });
-    }
+    if (mapRef.current) mapRef.current.setView([lat, lng], 16, { animate: true });
     reverseGeocode(lat, lng);
   };
 
@@ -207,7 +223,6 @@ export function LocationPicker({
     );
   };
 
-  // Mount interactive Leaflet map when step === "MAP"
   useEffect(() => {
     if (!open || step !== "MAP") return;
     setErrMsg("");
@@ -216,11 +231,8 @@ export function LocationPicker({
       setErrMsg("Map is loading — please wait a second or search above.");
       return;
     }
-
-    const startLat = pinLat;
-    const startLng = pinLng;
     const map = L.map(mapDivRef.current, {
-      center: [startLat, startLng],
+      center: [pinLat, pinLng],
       zoom: 16,
       zoomControl: false,
       attributionControl: false,
@@ -235,18 +247,15 @@ export function LocationPicker({
       setPinLat(c.lat);
       setPinLng(c.lng);
       if (revTimerRef.current) window.clearTimeout(revTimerRef.current);
-      revTimerRef.current = window.setTimeout(() => {
-        reverseGeocode(c.lat, c.lng);
-      }, 350);
+      revTimerRef.current = window.setTimeout(() => reverseGeocode(c.lat, c.lng), 350);
     });
 
     window.setTimeout(() => map.invalidateSize(), 120);
-
     if (autoGpsOnMap) {
       detectCurrentGps(false);
       setAutoGpsOnMap(false);
     } else {
-      reverseGeocode(startLat, startLng);
+      reverseGeocode(pinLat, pinLng);
     }
 
     return () => {
@@ -260,17 +269,23 @@ export function LocationPicker({
     if (open) {
       setRecent(loadRecent());
       setStep("LIST");
-      setOpenMenuId(null);
+      setOpenMenuKey(null);
       setEditingId(null);
       setSearch("");
       setResults([]);
-      setFlatNo("");
-      setLandmark("");
+      setHouseNo("");
+      setFloor("");
+      setBuildingStreet("");
+      setReceiverName("");
+      setReceiverPhone("");
+      setDoorPhoto("");
+      setShowPhotoMenu(false);
+      setShowInstructionsBox(false);
+      setReachInstructions("");
       setErrMsg("");
     }
   }, [open]);
 
-  // Debounced India search via Nominatim
   useEffect(() => {
     if (!open) return;
     const q = search.trim();
@@ -290,7 +305,7 @@ export function LocationPicker({
           setResults(Array.isArray(data) ? data : []);
         }
       } catch {
-        // Ignore transient failures
+        // Ignore transient search errors
       } finally {
         setSearching(false);
       }
@@ -298,43 +313,109 @@ export function LocationPicker({
     return () => window.clearTimeout(timer);
   }, [search, open]);
 
-  const handleEditAddress = (a: any) => {
-    setOpenMenuId(null);
+  const handleUseAccountDetails = () => {
+    if (!user?.name && !user?.phone) {
+      onNotify("Please sign in first to auto-fill account details.");
+      return;
+    }
+    if (user?.name) setReceiverName(user.name);
+    if (user?.phone) setReceiverPhone(user.phone);
+    onNotify("Account details filled!");
+  };
+
+  const handlePickContact = async () => {
+    const contactsApi = (navigator as any).contacts;
+    if (!contactsApi || typeof contactsApi.select !== "function") {
+      onNotify("Contact picker is supported on Android Chrome — please type the number.");
+      return;
+    }
+    try {
+      const selected = await contactsApi.select(["name", "tel"], { multiple: false });
+      const first = selected?.[0];
+      if (first?.name?.[0]) setReceiverName(String(first.name[0]));
+      if (first?.tel?.[0]) setReceiverPhone(String(first.tel[0]));
+    } catch {
+      // User cancelled or permission denied
+    }
+  };
+
+  const handlePhotoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setShowPhotoMenu(false);
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErrMsg("Please select a valid image file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setDoorPhoto(reader.result);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleEditSaved = (a: any) => {
+    setOpenMenuKey(null);
     setEditingId(a.id);
     setLabel(a.label === "Work" || a.label === "Other" ? a.label : "Home");
-    setFlatNo(a.addressLine || "");
-    setLandmark(a.landmark || "");
+    setHouseNo(a.addressLine || "");
+    setFloor("");
+    setBuildingStreet(a.landmark || "");
     setPinTitle(a.area || a.label || "Saved Address");
     setPinSubtitle(`${a.area || ""}${a.city ? `, ${a.city}` : ""}`);
     setPinCity(a.city || "Indore");
     setPinPincode(a.pincode || "");
     setPinLat(Number(a.lat || 22.7196));
     setPinLng(Number(a.lng || 75.8577));
+    if (a.instructions) {
+      setReachInstructions(a.instructions);
+      setShowInstructionsBox(true);
+    }
     setStep("FORM");
   };
 
-  const handleShareAddress = async (a: any) => {
-    setOpenMenuId(null);
-    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lng}`;
-    const text = `${a.label}: ${a.addressLine}, ${a.area}${a.city ? `, ${a.city}` : ""}\n${mapUrl}`;
+  const handleEditRecent = (r: SelectedLocation) => {
+    setOpenMenuKey(null);
+    setEditingId(null);
+    setLabel(r.label === "Work" || r.label === "Other" ? r.label : "Home");
+    setHouseNo("");
+    setFloor("");
+    setBuildingStreet(r.subtitle || "");
+    setPinTitle(r.title);
+    setPinSubtitle(r.subtitle);
+    setPinCity(r.city || "Indore");
+    setPinPincode(r.pincode || "");
+    setPinLat(Number(r.lat || 22.7196));
+    setPinLng(Number(r.lng || 75.8577));
+    setStep("FORM");
+  };
+
+  const handleShare = async (title: string, text: string, lat?: number, lng?: number) => {
+    setOpenMenuKey(null);
+    const mapUrl =
+      lat && lng && Number.isFinite(lat) && Number.isFinite(lng)
+        ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`;
+    const fullText = `${title}\n${text}\n${mapUrl}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: `${a.label} Address`, text, url: mapUrl });
+        await navigator.share({ title, text: fullText, url: mapUrl });
         return;
       }
     } catch {
-      // User cancelled share or unsupported — fallback to clipboard
+      // Cancelled or unavailable — copy fallback
     }
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(fullText);
       onNotify("Address & map link copied!");
     } catch {
       onNotify("Could not copy address link.");
     }
   };
 
-  const handleDeleteAddress = async (id: string) => {
-    setOpenMenuId(null);
+  const handleDeleteSaved = async (id: string) => {
+    setOpenMenuKey(null);
     if (!token) return;
     try {
       await apiRequest(`/addresses/${id}`, { method: "DELETE" });
@@ -345,17 +426,40 @@ export function LocationPicker({
     }
   };
 
+  const handleDeleteRecent = (index: number) => {
+    setOpenMenuKey(null);
+    const next = recent.filter((_, i) => i !== index);
+    writeRecent(next);
+    setRecent(next);
+    onNotify("Removed from recent searches");
+  };
+
   const handleSaveAndProceed = async (e: React.FormEvent) => {
     e.preventDefault();
-    const rawFlat = flatNo.trim();
-    const line = editingId
-      ? rawFlat.slice(0, 195)
-      : [rawFlat, pinSubtitle].filter(Boolean).join(", ").slice(0, 195);
+    const parts = [
+      houseNo.trim(),
+      floor.trim() ? `Floor ${floor.trim()}` : "",
+      buildingStreet.trim(),
+      editingId ? "" : pinSubtitle,
+    ].filter(Boolean);
+    const line = parts.join(", ").slice(0, 195);
     if (line.length < 5) {
-      setErrMsg("Please enter house / flat / floor details (min 5 characters).");
+      setErrMsg("Please enter house / flat / building details.");
       return;
     }
-    const matchedArea = matchZoneArea(`${pinTitle} ${pinSubtitle}`, cities);
+
+    const receiverMeta = [
+      receiverName.trim() ? `Receiver: ${receiverName.trim()}` : "",
+      receiverPhone.trim() ? `(${receiverPhone.trim()})` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const combinedInstructions = [receiverMeta, reachInstructions.trim()]
+      .filter(Boolean)
+      .join(" | ")
+      .slice(0, 195);
+
+    const matchedArea = matchZoneArea(`${pinTitle} ${pinSubtitle} ${buildingStreet}`, cities);
     const areaName = matchedArea !== "ALL" ? matchedArea : pinTitle.slice(0, 75) || "City Area";
 
     setSaving(true);
@@ -366,27 +470,29 @@ export function LocationPicker({
         const payload = {
           label,
           addressLine: line,
-          landmark: landmark.trim() || undefined,
+          landmark: buildingStreet.trim().slice(0, 95) || undefined,
           area: areaName,
           city: pinCity || "Indore",
           pincode: pinPincode || undefined,
           lat: pinLat,
           lng: pinLng,
+          instructions: combinedInstructions || undefined,
           isDefault: true,
         };
         if (editingId) {
-          await apiRequest(`/addresses/${editingId}`, {
-            method: "PUT",
-            body: JSON.stringify(payload),
-          });
+          await apiRequest(`/addresses/${editingId}`, { method: "PUT", body: JSON.stringify(payload) });
         } else {
-          const saved = await apiRequest("/addresses", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
+          const saved = await apiRequest("/addresses", { method: "POST", body: JSON.stringify(payload) });
           savedId = saved?.id;
         }
         onAddressSaved(savedId);
+      }
+      if (doorPhoto && savedId) {
+        try {
+          localStorage.setItem(`df_addr_photo_${savedId}`, doorPhoto);
+        } catch {
+          // Ignore quota errors on large images
+        }
       }
       const selected: SelectedLocation = {
         title: `${label} • ${pinTitle}`,
@@ -397,6 +503,7 @@ export function LocationPicker({
         lat: pinLat,
         lng: pinLng,
         addressId: savedId,
+        label,
       };
       setRecent(saveRecent(selected));
       onSelect(selected);
@@ -412,9 +519,8 @@ export function LocationPicker({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] bg-zinc-100 flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-zinc-100 flex flex-col" onClick={() => setOpenMenuKey(null)}>
       {step === "LIST" && (
-        /* STEP 1: SWIGGY-STYLE LOCATION MENU (Current Location, + Add New, Saved w/ 3-Dot, Recent Searches) */
         <>
           <div className="bg-[#18181B] text-white px-4 py-3.5 flex items-center gap-3 sticky top-0 z-10" style={{ paddingTop: "max(0.85rem, env(safe-area-inset-top))" }}>
             <button onClick={onClose} className="h-9 w-9 rounded-xl bg-zinc-800 font-black text-base">←</button>
@@ -477,13 +583,11 @@ export function LocationPicker({
                 </div>
               )}
 
-              {/* Primary Action Card: Use Current Location + Add New Address */}
+              {/* Use current location + Add new address */}
               <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm divide-y divide-zinc-100">
                 <button
                   onClick={() => {
                     setEditingId(null);
-                    setFlatNo("");
-                    setLandmark("");
                     setAutoGpsOnMap(true);
                     setStep("MAP");
                   }}
@@ -498,8 +602,6 @@ export function LocationPicker({
                 <button
                   onClick={() => {
                     setEditingId(null);
-                    setFlatNo("");
-                    setLandmark("");
                     setAutoGpsOnMap(false);
                     setStep("MAP");
                   }}
@@ -508,12 +610,12 @@ export function LocationPicker({
                   <span className="h-9 w-9 rounded-xl bg-[#18181B] text-[#FACC15] flex items-center justify-center text-lg font-black shrink-0">+</span>
                   <div className="min-w-0">
                     <div className="text-sm font-black text-[#18181B]">Add new address</div>
-                    <div className="text-[11px] text-zinc-500">Adjust pin on map &amp; save house/flat details</div>
+                    <div className="text-[11px] text-zinc-500">Adjust pin on map &amp; save complete details</div>
                   </div>
                 </button>
               </div>
 
-              {/* SAVED ADDRESSES with 3-Dot Menu (Edit / Share / Delete) */}
+              {/* SAVED ADDRESSES with 3-Dot Menu */}
               <div className="space-y-2">
                 <div className="text-[11px] font-black text-zinc-500 uppercase tracking-wider px-1">Saved Addresses</div>
                 {addresses.length === 0 ? (
@@ -522,77 +624,68 @@ export function LocationPicker({
                   </div>
                 ) : (
                   <div className="bg-white rounded-2xl border border-zinc-200 divide-y divide-zinc-100 shadow-sm">
-                    {addresses.map((a) => (
-                      <div key={a.id} className="relative px-4 py-3.5 flex items-start justify-between gap-2">
-                        <button
-                          onClick={() =>
-                            addRecentAndSelect({
-                              title: a.label || a.area,
-                              subtitle: `${a.addressLine}${a.landmark ? `, ${a.landmark}` : ""}`,
-                              area: matchZoneArea(a.area || "", cities),
-                              city: a.city,
-                              pincode: a.pincode,
-                              lat: Number(a.lat),
-                              lng: Number(a.lng),
-                              addressId: a.id,
-                            })
-                          }
-                          className="flex items-start gap-3 min-w-0 flex-1 text-left"
-                        >
-                          <span className="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-base shrink-0">
-                            {a.label === "Work" ? "💼" : a.label === "Home" ? "🏠" : "📍"}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="text-sm font-black text-[#18181B] flex items-center gap-1.5">
-                              <span>{a.label}</span>
-                              <span className="text-[10px] font-bold text-zinc-400">• {a.area}</span>
-                            </div>
-                            <div className="text-[11px] text-zinc-500 line-clamp-2">{a.addressLine}</div>
-                          </div>
-                        </button>
-
-                        {/* 3-Dot Action Menu */}
-                        <div className="relative shrink-0">
+                    {addresses.map((a) => {
+                      const menuKey = `saved-${a.id}`;
+                      return (
+                        <div key={a.id} className="relative px-4 py-3.5 flex items-start justify-between gap-2">
                           <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenMenuId((cur) => (cur === a.id ? null : a.id));
-                            }}
-                            className="h-8 w-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center text-lg font-black text-zinc-600"
-                            aria-label="Address options"
+                            onClick={() =>
+                              addRecentAndSelect({
+                                title: a.label || a.area,
+                                subtitle: `${a.addressLine}${a.landmark ? `, ${a.landmark}` : ""}`,
+                                area: matchZoneArea(a.area || "", cities),
+                                city: a.city,
+                                pincode: a.pincode,
+                                lat: Number(a.lat),
+                                lng: Number(a.lng),
+                                addressId: a.id,
+                                label: a.label,
+                              })
+                            }
+                            className="flex items-start gap-3 min-w-0 flex-1 text-left"
                           >
-                            ⋮
-                          </button>
-                          {openMenuId === a.id && (
-                            <div className="absolute right-0 top-9 z-30 w-36 bg-white rounded-xl shadow-2xl border border-zinc-200 py-1 text-xs font-bold overflow-hidden">
-                              <button
-                                onClick={() => handleEditAddress(a)}
-                                className="w-full text-left px-3.5 py-2.5 hover:bg-yellow-50 flex items-center gap-2"
-                              >
-                                <span>✏️</span> Edit
-                              </button>
-                              <button
-                                onClick={() => handleShareAddress(a)}
-                                className="w-full text-left px-3.5 py-2.5 hover:bg-yellow-50 flex items-center gap-2"
-                              >
-                                <span>📤</span> Share
-                              </button>
-                              <button
-                                onClick={() => handleDeleteAddress(a.id)}
-                                className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2"
-                              >
-                                <span>🗑️</span> Delete
-                              </button>
+                            <span className="h-9 w-9 rounded-xl bg-zinc-100 flex items-center justify-center text-base shrink-0">
+                              {a.label === "Work" ? "💼" : a.label === "Home" ? "🏠" : "📍"}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-sm font-black text-[#18181B] flex items-center gap-1.5">
+                                <span>{a.label}</span>
+                                <span className="text-[10px] font-bold text-zinc-400">• {a.area}</span>
+                              </div>
+                              <div className="text-[11px] text-zinc-500 line-clamp-2">{a.addressLine}</div>
                             </div>
-                          )}
+                          </button>
+
+                          <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={() => setOpenMenuKey((cur) => (cur === menuKey ? null : menuKey))}
+                              className="h-8 w-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center text-lg font-black text-zinc-600"
+                              aria-label="Saved address options"
+                            >
+                              ⋮
+                            </button>
+                            {openMenuKey === menuKey && (
+                              <div className="absolute right-0 top-9 z-40 w-36 bg-white rounded-xl shadow-2xl border border-zinc-200 py-1 text-xs font-bold overflow-hidden">
+                                <button onClick={() => handleEditSaved(a)} className="w-full text-left px-3.5 py-2.5 hover:bg-yellow-50 flex items-center gap-2">
+                                  <span>✏️</span> Edit
+                                </button>
+                                <button onClick={() => handleShare(`${a.label} — ${a.area}`, a.addressLine, Number(a.lat), Number(a.lng))} className="w-full text-left px-3.5 py-2.5 hover:bg-yellow-50 flex items-center gap-2">
+                                  <span>📤</span> Share
+                                </button>
+                                <button onClick={() => handleDeleteSaved(a.id)} className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2">
+                                  <span>🗑️</span> Delete
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              {/* RECENTLY SEARCHED */}
+              {/* RECENTLY SEARCHED with 3-Dot Menu (Edit / Share / Delete) */}
               {recent.length > 0 && (
                 <div className="space-y-2 pb-6">
                   <div className="flex items-center justify-between px-1">
@@ -608,19 +701,46 @@ export function LocationPicker({
                     </button>
                   </div>
                   <div className="bg-white rounded-2xl border border-zinc-200 divide-y divide-zinc-100 shadow-sm">
-                    {recent.map((r, i) => (
-                      <button
-                        key={`${r.title}-${i}`}
-                        onClick={() => addRecentAndSelect(r)}
-                        className="w-full px-4 py-3 flex items-start gap-3 hover:bg-yellow-50 text-left"
-                      >
-                        <span className="text-base mt-0.5 text-zinc-500 shrink-0">🕘</span>
-                        <div className="min-w-0">
-                          <div className="text-xs font-black text-[#18181B] truncate">{r.title}</div>
-                          <div className="text-[11px] text-zinc-500 line-clamp-1">{r.subtitle}</div>
+                    {recent.map((r, i) => {
+                      const menuKey = `recent-${i}`;
+                      return (
+                        <div key={`${r.title}-${i}`} className="relative px-4 py-3 flex items-start justify-between gap-2">
+                          <button
+                            onClick={() => addRecentAndSelect(r)}
+                            className="flex items-start gap-3 min-w-0 flex-1 text-left"
+                          >
+                            <span className="text-base mt-0.5 text-zinc-500 shrink-0">🕘</span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-black text-[#18181B] truncate">{r.title}</div>
+                              <div className="text-[11px] text-zinc-500 line-clamp-1">{r.subtitle}</div>
+                            </div>
+                          </button>
+
+                          <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={() => setOpenMenuKey((cur) => (cur === menuKey ? null : menuKey))}
+                              className="h-8 w-8 rounded-lg hover:bg-zinc-100 flex items-center justify-center text-lg font-black text-zinc-600"
+                              aria-label="Recent address options"
+                            >
+                              ⋮
+                            </button>
+                            {openMenuKey === menuKey && (
+                              <div className="absolute right-0 top-9 z-40 w-36 bg-white rounded-xl shadow-2xl border border-zinc-200 py-1 text-xs font-bold overflow-hidden">
+                                <button onClick={() => handleEditRecent(r)} className="w-full text-left px-3.5 py-2.5 hover:bg-yellow-50 flex items-center gap-2">
+                                  <span>✏️</span> Edit
+                                </button>
+                                <button onClick={() => handleShare(r.title, r.subtitle, r.lat, r.lng)} className="w-full text-left px-3.5 py-2.5 hover:bg-yellow-50 flex items-center gap-2">
+                                  <span>📤</span> Share
+                                </button>
+                                <button onClick={() => handleDeleteRecent(i)} className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2">
+                                  <span>🗑️</span> Delete
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -630,7 +750,6 @@ export function LocationPicker({
       )}
 
       {step === "MAP" && (
-        /* STEP 2: FULL-SCREEN DRAGGABLE MAP WITH FIXED CENTER PIN */
         <>
           <div className="relative flex-1 w-full bg-zinc-200 overflow-hidden">
             <div ref={mapDivRef} className="absolute inset-0 w-full h-full z-0" />
@@ -734,72 +853,223 @@ export function LocationPicker({
       )}
 
       {step === "FORM" && (
-        /* STEP 3: ENTER / EDIT COMPLETE ADDRESS DETAILS */
+        /* STEP 3: EXACT COMPLETE ADDRESS FORM */
         <div className="flex-1 flex flex-col bg-zinc-100 overflow-y-auto">
           <div className="bg-[#18181B] text-white px-4 py-4 flex items-center gap-3 sticky top-0 z-10" style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}>
             <button onClick={() => setStep(editingId ? "LIST" : "MAP")} className="h-9 w-9 rounded-xl bg-zinc-800 font-black">←</button>
             <div>
-              <div className="text-[10px] font-bold text-[#FACC15] uppercase">{editingId ? "Edit Saved Address" : "Complete Address"}</div>
-              <h2 className="text-base font-black">{editingId ? "Update Address Details" : "Enter Complete Address"}</h2>
+              <div className="text-[10px] font-bold text-[#FACC15] uppercase">{editingId ? "Edit Address" : "Add Address Details"}</div>
+              <h2 className="text-base font-black">{editingId ? "Update Address" : "Complete Address"}</h2>
             </div>
           </div>
 
-          <form onSubmit={handleSaveAndProceed} className="max-w-lg w-full mx-auto p-4 sm:p-6 space-y-4">
-            <div className="bg-white rounded-2xl border border-zinc-200 p-4 flex items-start justify-between gap-3">
+          <form onSubmit={handleSaveAndProceed} className="max-w-lg w-full mx-auto p-4 sm:p-6 space-y-4 pb-10">
+            {/* Pinned Map Summary */}
+            <div className="bg-white rounded-2xl border border-zinc-200 p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-[10px] font-black text-emerald-700 uppercase">Pinned on Map</div>
                 <div className="font-black text-sm text-[#18181B]">{pinTitle}</div>
-                <div className="text-xs text-zinc-500 mt-0.5">{pinSubtitle}</div>
+                <div className="text-[11px] text-zinc-500 mt-0.5 line-clamp-2">{pinSubtitle}</div>
               </div>
               <button type="button" onClick={() => setStep("MAP")} className="px-3 py-1.5 rounded-xl bg-zinc-100 border border-zinc-300 text-[11px] font-black shrink-0">
-                Adjust Pin
+                Adjust
               </button>
             </div>
 
+            {/* 1. House / Flat No., Floor, Building / Street */}
             <div className="bg-white rounded-2xl border border-zinc-200 p-4 space-y-3">
               <label className="block text-xs font-extrabold text-[#18181B]">
-                {editingId ? "Complete Address Line *" : "House / Flat / Floor No. *"}
+                House / Flat No. *
                 <input
                   required
-                  value={flatNo}
-                  onChange={(e) => setFlatNo(e.target.value)}
-                  placeholder="e.g. Flat 302, 3rd Floor, Royal Residency"
-                  className="mt-1.5 w-full border border-zinc-300 rounded-xl px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
+                  value={houseNo}
+                  onChange={(e) => setHouseNo(e.target.value)}
+                  placeholder="e.g. Flat 302 / House 14"
+                  className="mt-1 w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
                 />
               </label>
 
               <label className="block text-xs font-extrabold text-[#18181B]">
-                Apartment / Road / Landmark (Optional)
+                Floor
                 <input
-                  value={landmark}
-                  onChange={(e) => setLandmark(e.target.value)}
-                  placeholder="e.g. Near Meghdoot Garden"
-                  className="mt-1.5 w-full border border-zinc-300 rounded-xl px-3.5 py-3 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
+                  value={floor}
+                  onChange={(e) => setFloor(e.target.value)}
+                  placeholder="e.g. 3rd Floor / Ground Floor"
+                  className="mt-1 w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
                 />
               </label>
 
-              <div className="space-y-1.5 pt-1">
-                <div className="text-xs font-extrabold text-[#18181B]">Save As</div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["Home", "Work", "Other"] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setLabel(t)}
-                      className={`py-2.5 rounded-xl text-xs font-black border-2 transition ${
-                        label === t
-                          ? "bg-[#18181B] text-[#FACC15] border-[#18181B]"
-                          : "bg-zinc-50 text-zinc-700 border-zinc-200"
-                      }`}
-                    >
-                      {t === "Home" ? "🏠 Home" : t === "Work" ? "💼 Work" : "📍 Other"}
-                    </button>
-                  ))}
+              <label className="block text-xs font-extrabold text-[#18181B]">
+                Building / Street / Apartment
+                <input
+                  value={buildingStreet}
+                  onChange={(e) => setBuildingStreet(e.target.value)}
+                  placeholder="e.g. Royal Residency, AB Road"
+                  className="mt-1 w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
+                />
+              </label>
+            </div>
+
+            {/* 2. Receiver Details */}
+            <div className="bg-white rounded-2xl border border-zinc-200 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-[#18181B]">Receiver Details</span>
+                <button
+                  type="button"
+                  onClick={handleUseAccountDetails}
+                  className="px-2.5 py-1 rounded-lg bg-yellow-100 border border-[#FACC15] text-[#18181B] text-[10px] font-black"
+                >
+                  Use my account details
+                </button>
+              </div>
+
+              <label className="block text-xs font-extrabold text-[#18181B]">
+                Receiver Name
+                <input
+                  value={receiverName}
+                  onChange={(e) => setReceiverName(e.target.value)}
+                  placeholder="Full name"
+                  className="mt-1 w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-[#18181B]">
+                Receiver Number
+                <div className="mt-1 flex items-center gap-2">
+                  <input
+                    value={receiverPhone}
+                    onChange={(e) => setReceiverPhone(e.target.value)}
+                    inputMode="tel"
+                    placeholder="+91 98XXXXXXXX"
+                    className="flex-1 min-w-0 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#18181B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handlePickContact}
+                    title="Select from phone contacts"
+                    className="h-11 w-11 rounded-xl bg-[#18181B] text-[#FACC15] flex items-center justify-center text-lg shrink-0"
+                    aria-label="Pick contact number"
+                  >
+                    📇
+                  </button>
                 </div>
+              </label>
+            </div>
+
+            {/* 3. Save Address As */}
+            <div className="bg-white rounded-2xl border border-zinc-200 p-4 space-y-2">
+              <div className="text-xs font-black text-[#18181B]">Save Address As</div>
+              <div className="grid grid-cols-3 gap-2">
+                {(["Home", "Work", "Other"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setLabel(t)}
+                    className={`py-2.5 rounded-xl text-xs font-black border-2 transition ${
+                      label === t
+                        ? "bg-[#18181B] text-[#FACC15] border-[#18181B]"
+                        : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                    }`}
+                  >
+                    {t === "Home" ? "🏠 Home" : t === "Work" ? "💼 Work" : "📍 Other"}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {errMsg && <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700">{errMsg}</div>}
+            {/* 4. Photos & Instructions (with yellow RECOMMENDED badge) */}
+            <div className="bg-white rounded-2xl border border-zinc-200 p-4 space-y-3.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black text-[#18181B]">Photos &amp; Instructions</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#FACC15] text-[#18181B] text-[9px] font-black tracking-wide">
+                  RECOMMENDED
+                </span>
+              </div>
+
+              {/* Door / Building Photo Upload */}
+              <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-[#18181B]">Upload door / building photo</div>
+                  <div className="text-[10px] text-zinc-500">Helps us deliver faster and reduce extra calls</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPhotoMenu((v) => !v)}
+                  className="h-11 w-11 rounded-xl bg-[#FACC15] border border-[#18181B] text-[#18181B] flex items-center justify-center text-lg shrink-0 shadow-sm"
+                  aria-label="Add door or building photo"
+                >
+                  📷
+                </button>
+              </div>
+
+              {/* Hidden native camera & gallery file pickers */}
+              <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhotoFile} className="hidden" />
+              <input ref={galleryInputRef} type="file" accept="image/*" onChange={handlePhotoFile} className="hidden" />
+
+              {showPhotoMenu && (
+                <div className="grid grid-cols-2 gap-2 text-xs font-black">
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="py-2.5 rounded-xl bg-[#18181B] text-[#FACC15] flex items-center justify-center gap-1.5"
+                  >
+                    📷 Take Photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    className="py-2.5 rounded-xl bg-zinc-100 border border-zinc-300 text-[#18181B] flex items-center justify-center gap-1.5"
+                  >
+                    🖼️ Choose from Gallery
+                  </button>
+                </div>
+              )}
+
+              {doorPhoto && (
+                <div className="relative rounded-xl overflow-hidden border border-zinc-200">
+                  <img src={doorPhoto} alt="Door or building preview" className="w-full h-36 object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setDoorPhoto("")}
+                    className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/75 text-white text-xs font-bold"
+                  >
+                    ✕
+                  </button>
+                  <div className="px-3 py-1.5 bg-zinc-50 text-[10px] text-zinc-500 font-semibold">
+                    Photo preview saved locally on this device (cloud upload activates with Cloudinary keys).
+                  </div>
+                </div>
+              )}
+
+              {/* Instructions to reach location */}
+              <div className="border-t border-zinc-100 pt-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-[#18181B]">Instructions to reach location</div>
+                  <button
+                    type="button"
+                    onClick={() => setShowInstructionsBox((v) => !v)}
+                    className="px-3 py-1 rounded-lg bg-[#18181B] text-[#FACC15] text-[10px] font-black shrink-0"
+                  >
+                    {showInstructionsBox ? "Hide" : "+ Add"}
+                  </button>
+                </div>
+                {showInstructionsBox && (
+                  <textarea
+                    rows={2}
+                    value={reachInstructions}
+                    onChange={(e) => setReachInstructions(e.target.value)}
+                    placeholder="e.g. Take left from park gate, ring bell twice, leave with guard..."
+                    className="w-full border border-zinc-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#18181B]"
+                  />
+                )}
+              </div>
+            </div>
+
+            {errMsg && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+                {errMsg}
+              </div>
+            )}
 
             <button
               type="submit"

@@ -1611,6 +1611,7 @@ export default function App() {
         fallbackCities={fallbackCities}
         addresses={addresses}
         token={token}
+        user={user}
         onSelect={handleSelectLocation}
         onAddressSaved={async (savedId) => {
           await loadCustomerState();
