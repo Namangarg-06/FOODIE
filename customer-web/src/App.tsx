@@ -5,6 +5,7 @@ import { SplashScreen } from "./components/SplashScreen";
 import { DineFastLogo } from "./components/DineFastLogo";
 import { LiveOrderTracker } from "./components/LiveOrderTracker";
 import { LocationPicker, SelectedLocation } from "./components/LocationPicker";
+import { ProfileDrawer } from "./components/ProfileDrawer";
 
 function venueVisual(venueType?: string, cuisines: string[] = []): { emoji: string; bg: string; label: string } {
   if (venueType === "CAFE") return { emoji: "☕", bg: "from-zinc-200 via-yellow-100 to-amber-100", label: "Cafe" };
@@ -123,6 +124,7 @@ export default function App() {
   const [checkoutErr, setCheckoutErr] = useState("");
 
   const [showOrders, setShowOrders] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [showMySubs, setShowMySubs] = useState(false);
@@ -749,8 +751,18 @@ export default function App() {
               🛒 {cartCount}
             </button>
             {user ? (
-              <button onClick={() => { clearTokens(); setToken(null); }} className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#18181B] text-white min-h-[34px] sm:min-h-[40px]">
-                Logout
+              <button
+                onClick={() => setShowProfile(true)}
+                title={user.name || "My Account"}
+                aria-label="Open profile menu"
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#18181B] text-[#FACC15] border-2 border-white shadow-md flex items-center justify-center font-black text-xs sm:text-sm hover:scale-105 transition"
+              >
+                {String(user.name || "U")
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p: string) => p[0]?.toUpperCase() || "")
+                  .join("") || "U"}
               </button>
             ) : (
               <button onClick={() => setShowAuth(true)} className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#18181B] text-[#FACC15] min-h-[34px] sm:min-h-[40px]">
@@ -1602,6 +1614,27 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Swiggy / Zomato-Style Profile Drawer */}
+      <ProfileDrawer
+        open={showProfile}
+        onClose={() => setShowProfile(false)}
+        user={user}
+        ordersCount={orders.length}
+        subsCount={mySubs.length}
+        addressesCount={addresses.length}
+        favCount={favIds.length}
+        coupons={coupons}
+        onOpenOrders={() => setShowOrders(true)}
+        onOpenSubs={() => setShowMySubs(true)}
+        onOpenAddresses={() => setShowLocationPicker(true)}
+        onNotify={showToast}
+        onLogout={() => {
+          clearTokens();
+          setToken(null);
+          showToast("Logged out successfully");
+        }}
+      />
 
       {/* Swiggy-Style Full-Screen Draggable Map & Address Picker */}
       <LocationPicker
